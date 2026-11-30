@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мова: Игра</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f0f0f0; padding: 50px; }
+        .card { background: white; padding: 30px; border-radius: 15px; max-width: 400px; margin: 0 auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        .word { font-size: 2em; margin: 20px 0; color: #007acc; font-weight: bold; }
+        button { background: #007acc; color: white; border: none; padding: 15px 30px; font-size: 1.2em; border-radius: 10px; cursor: pointer; }
+        button:hover { background: #005a9e; }
+        #result { margin-top: 20px; font-size: 1.5em; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Уровень 1</h1>
+        <p>Как сказать "Спасибо" по-белорусски?</p>
+        <div class="word">?</div>
+        <button onclick="checkAnswer()">Дзякуй</button>
+        <button onclick="checkAnswer()">Калі ласка</button>
+        <div id="result"></div>
+    </div>
+    <script>
+        function checkAnswer() {
+            document.getElementById('result').innerHTML = "✅ Правильно! +10 XP";
+        }
+    </script>
+</body>
+</html>
