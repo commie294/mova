@@ -10,15 +10,25 @@
             font-family: 'Segoe UI', system-ui, sans-serif;
             text-align: center;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
+            min-height: 100vh; margin: 0; padding: 20px;
             display: flex; align-items: center; justify-content: center;
         }
         .card {
             background: white; padding: 30px; border-radius: 20px;
             max-width: 480px; width: 100%;
             box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        .card.shake { animation: shake 0.4s; }
+        .card.bounce { animation: bounce 0.4s; }
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        @keyframes bounce {
+            0%,100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
         }
         .header { display: flex; justify-content: space-between; font-size: 0.9em; color: #555; margin-bottom: 10px; }
         .xp-bar-bg { background: #e0e0e0; border-radius: 10px; height: 12px; width: 100%; margin: 10px 0 20px; overflow: hidden; }
@@ -45,12 +55,38 @@
         .btn-secondary { background: #eee; color: #333; }
         .btn:disabled { opacity: 0.5; cursor: default; }
         #feedback { margin-top: 15px; font-size: 1.1em; font-weight: bold; min-height: 1.6em; }
-        .speaker-btn {
-            background: none; border: none; font-size: 1.5em; cursor: pointer; vertical-align: middle; margin-left: 5px;
-        }
+        .speaker-btn { background: none; border: none; font-size: 1.5em; cursor: pointer; vertical-align: middle; margin-left: 5px; }
         .footer { margin-top: 15px; font-size: 0.8em; color: #999; }
-        .level-up { animation: pop 0.5s ease; }
-        @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        /* Экранная клавиатура */
+        .keyboard { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+        .key {
+            padding: 8px 12px; font-size: 1.1em; background: #f0f0f0; border: 1px solid #ccc;
+            border-radius: 8px; cursor: pointer; user-select: none;
+        }
+        .key:hover { background: #e0e0ff; }
+        .key-special { background: #ffe0e0; }
+
+        /* Экран ошибок в конце уровня */
+        .overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+            display: flex; align-items: center; justify-content: center; z-index: 10;
+        }
+        .overlay.hidden { display: none; }
+        .overlay-card {
+            background: white; padding: 25px; border-radius: 20px; max-width: 380px; width: 90%;
+            text-align: center;
+        }
+        .overlay-card h2 { margin-top: 0; color: #333; }
+        .error-list { text-align: left; margin: 15px 0; font-size: 0.95em; color: #555; }
+        .error-list li { margin-bottom: 6px; }
+        .level-up-banner {
+            position: fixed; top: 20%; left: 50%; transform: translateX(-50%);
+            background: #4caf50; color: white; padding: 15px 30px; border-radius: 15px;
+            font-size: 1.5em; font-weight: bold; z-index: 20; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .level-up-banner.show { opacity: 1; }
     </style>
 </head>
 <body>
@@ -65,6 +101,7 @@
         <div class="options" id="options" style="display:none;"></div>
         <div class="input-area" id="inputArea" style="display:none;">
             <input type="text" id="textInput" placeholder="Напишите по-белорусски..." autocomplete="off">
+            <div class="keyboard" id="keyboard"></div>
             <div class="btn-row">
                 <button class="btn btn-secondary" id="revealBtn">Паказаць адказ</button>
                 <button class="btn btn-primary" id="submitBtn">Праверыць</button>
@@ -74,8 +111,20 @@
         <div class="footer">Слова гучаць праз браўзер</div>
     </div>
 
+    <!-- Экран с ошибками -->
+    <div class="overlay hidden" id="errorOverlay">
+        <div class="overlay-card">
+            <h2>😕 Ёсць памылкі</h2>
+            <p>Каб перайсці далей, трэба выправіць гэтыя словы:</p>
+            <ul class="error-list" id="errorList"></ul>
+            <button class="btn btn-primary" id="retryErrorsBtn" style="width:100%;">Паўтарыць памылкі</button>
+        </div>
+    </div>
+
+    <div class="level-up-banner" id="levelUpBanner">🎉 Новы ўзровень!</div>
+
     <script>
-        // === ДАННЫЕ: Категория "Прывітанні" ===
+        // === ДАННЫЕ ===
         const WORDS = [
             { ru: "Привет", by: "Прывітанне", distractors: ["Дзякуй", "Калі ласка", "Да пабачэння"] },
             { ru: "Спасибо", by: "Дзякуй", distractors: ["Прывітанне", "Калі ласка", "Бывай"] },
@@ -87,20 +136,24 @@
 
         const XP_PER_LEVEL = 100;
         const XP_PER_CORRECT = 12;
-        const TASK_TYPES = ['choice', 'input']; // типы заданий
+        const TASK_TYPES = ['choice', 'input'];
+        const BELARUSIAN_KEYS = ['ў', 'і', 'ё', 'э', 'ы', '’', 'дж', 'дз'];
 
         let state = {
-            level: 1,
-            xp: 0,
-            currentWord: null,
-            currentType: 'choice',
-            answered: false
+            level: 1, xp: 0,
+            currentWord: null, currentType: 'choice', answered: false,
+            errorsThisLevel: [],      // слова с ошибками за текущий уровень
+            isRetryingErrors: false   // флаг режима "исправление ошибок"
         };
 
         // === ХРАНЕНИЕ ===
-        function saveState() { localStorage.setItem('mova_save_v3', JSON.stringify({ level: state.level, xp: state.xp })); }
+        function saveState() {
+            localStorage.setItem('mova_save_v4', JSON.stringify({
+                level: state.level, xp: state.xp
+            }));
+        }
         function loadState() {
-            const saved = localStorage.getItem('mova_save_v3');
+            const saved = localStorage.getItem('mova_save_v4');
             if (saved) { try { const p = JSON.parse(saved); state.level = p.level || 1; state.xp = p.xp || 0; } catch(e){} }
         }
 
@@ -109,11 +162,65 @@
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
                 const u = new SpeechSynthesisUtterance(text);
-                u.lang = 'be-BY';
-                u.rate = 0.85;
-                u.pitch = 1;
+                u.lang = 'be-BY'; u.rate = 0.85;
                 window.speechSynthesis.speak(u);
             }
+        }
+
+        // === ЗВУКОВЫЕ ЭФФЕКТЫ (Web Audio) ===
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playCorrectSound() {
+            initAudio();
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = 'sine';
+            o.frequency.setValueAtTime(660, audioCtx.currentTime);
+            o.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1);
+            g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+            o.start(); o.stop(audioCtx.currentTime + 0.3);
+        }
+        function playWrongSound() {
+            initAudio();
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = 'square';
+            o.frequency.setValueAtTime(220, audioCtx.currentTime);
+            o.frequency.setValueAtTime(150, audioCtx.currentTime + 0.15);
+            g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+            o.start(); o.stop(audioCtx.currentTime + 0.35);
+        }
+
+        // === АНИМАЦИИ ===
+        function animateCard(type) {
+            const card = document.getElementById('gameCard');
+            card.classList.add(type);
+            setTimeout(() => card.classList.remove(type), 400);
+        }
+
+        // === КЛАВИАТУРА ===
+        function renderKeyboard() {
+            const kb = document.getElementById('keyboard');
+            kb.innerHTML = '';
+            BELARUSIAN_KEYS.forEach(k => {
+                const btn = document.createElement('button');
+                btn.className = 'key' + (k === '’' ? ' key-special' : '');
+                btn.textContent = k;
+                btn.onclick = () => {
+                    const inp = document.getElementById('textInput');
+                    const start = inp.selectionStart || inp.value.length;
+                    inp.value = inp.value.slice(0, start) + k + inp.value.slice(start);
+                    inp.focus();
+                    inp.setSelectionRange(start + k.length, start + k.length);
+                };
+                kb.appendChild(btn);
+            });
         }
 
         // === ИГРОВАЯ ЛОГИКА ===
@@ -127,9 +234,14 @@
         }
 
         function pickTask() {
-            const idx = Math.floor(Math.random() * WORDS.length);
-            state.currentWord = WORDS[idx];
-            // случайно выбираем тип задания
+            if (state.isRetryingErrors && state.errorsThisLevel.length > 0) {
+                // В режиме исправления берём слово из списка ошибок
+                const idx = Math.floor(Math.random() * state.errorsThisLevel.length);
+                state.currentWord = state.errorsThisLevel[idx];
+            } else {
+                const idx = Math.floor(Math.random() * WORDS.length);
+                state.currentWord = WORDS[idx];
+            }
             state.currentType = TASK_TYPES[Math.floor(Math.random() * TASK_TYPES.length)];
             state.answered = false;
         }
@@ -170,22 +282,29 @@
             }
         }
 
+        function registerError(word) {
+            if (!state.errorsThisLevel.find(w => w.ru === word.ru)) {
+                state.errorsThisLevel.push(word);
+            }
+        }
+
         function handleChoice(btn, chosen, correct) {
             if (state.answered) return;
             state.answered = true;
-            const all = document.querySelectorAll('.option-btn');
-            all.forEach(b => b.disabled = true);
+            document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
             
             if (chosen === correct) {
                 btn.classList.add('correct');
                 document.getElementById('feedback').textContent = '✅ Правильно! +' + XP_PER_CORRECT + ' XP';
                 document.getElementById('feedback').style.color = '#28a745';
+                playCorrectSound(); animateCard('bounce');
                 addXP(XP_PER_CORRECT);
             } else {
                 btn.classList.add('wrong');
                 document.getElementById('feedback').textContent = '❌ Неверно. Правильно: ' + correct;
                 document.getElementById('feedback').style.color = '#dc3545';
-                all.forEach(b => { if (b.textContent === correct) b.classList.add('correct'); });
+                playWrongSound(); animateCard('shake');
+                registerError(state.currentWord);
             }
             saveState(); updateHUD();
             setTimeout(() => { pickTask(); renderTask(); }, 1500);
@@ -205,10 +324,13 @@
             if (val.toLowerCase() === correct.toLowerCase()) {
                 document.getElementById('feedback').textContent = '✅ Правильно! +' + XP_PER_CORRECT + ' XP';
                 document.getElementById('feedback').style.color = '#28a745';
+                playCorrectSound(); animateCard('bounce');
                 addXP(XP_PER_CORRECT);
             } else {
                 document.getElementById('feedback').textContent = '❌ Неверно. Правильно: ' + correct;
                 document.getElementById('feedback').style.color = '#dc3545';
+                playWrongSound(); animateCard('shake');
+                registerError(state.currentWord);
             }
             saveState(); updateHUD();
             setTimeout(() => { pickTask(); renderTask(); }, 1500);
@@ -223,6 +345,7 @@
             document.getElementById('revealBtn').disabled = true;
             document.getElementById('feedback').textContent = 'Адказ: ' + state.currentWord.by;
             document.getElementById('feedback').style.color = '#888';
+            registerError(state.currentWord);
             saveState();
             setTimeout(() => { pickTask(); renderTask(); }, 1500);
         }
@@ -232,9 +355,43 @@
             const newLevel = Math.floor(state.xp / XP_PER_LEVEL) + 1;
             if (newLevel > state.level) {
                 state.level = newLevel;
-                document.getElementById('gameCard').classList.add('level-up');
-                setTimeout(() => document.getElementById('gameCard').classList.remove('level-up'), 600);
+                showLevelUp();
             }
+        }
+
+        function showLevelUp() {
+            const banner = document.getElementById('levelUpBanner');
+            banner.classList.add('show');
+            setTimeout(() => {
+                banner.classList.remove('show');
+                // Проверяем ошибки в уровне
+                if (state.errorsThisLevel.length > 0 && !state.isRetryingErrors) {
+                    showErrorOverlay();
+                } else {
+                    // Ошибок нет или мы только что их исправили — начинаем новый уровень
+                    state.errorsThisLevel = [];
+                    state.isRetryingErrors = false;
+                    saveState();
+                }
+            }, 1200);
+        }
+
+        function showErrorOverlay() {
+            const list = document.getElementById('errorList');
+            list.innerHTML = '';
+            state.errorsThisLevel.forEach(w => {
+                const li = document.createElement('li');
+                li.textContent = w.ru + ' → ' + w.by;
+                list.appendChild(li);
+            });
+            document.getElementById('errorOverlay').classList.remove('hidden');
+        }
+
+        function retryErrors() {
+            document.getElementById('errorOverlay').classList.add('hidden');
+            state.isRetryingErrors = true;
+            // Оставляем errorsThisLevel, но теперь будем давать только эти слова
+            pickTask(); renderTask();
         }
 
         // === ОБРАБОТЧИКИ ===
@@ -243,10 +400,11 @@
         document.getElementById('textInput').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleInputSubmit();
         });
+        document.getElementById('retryErrorsBtn').onclick = retryErrors;
 
         // === СТАРТ ===
         function init() {
-            loadState(); updateHUD(); pickTask(); renderTask();
+            loadState(); updateHUD(); renderKeyboard(); pickTask(); renderTask();
         }
         init();
     </script>
