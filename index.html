@@ -33,7 +33,8 @@
         .header { display: flex; justify-content: space-between; font-size: 0.9em; color: #555; margin-bottom: 10px; }
         .xp-bar-bg { background: #e0e0e0; border-radius: 10px; height: 12px; width: 100%; margin: 10px 0 20px; overflow: hidden; }
         .xp-bar-fill { background: #4caf50; height: 100%; width: 0%; transition: width 0.4s ease; border-radius: 10px; }
-        .question { font-size: 1.8em; font-weight: bold; color: #333; margin: 15px 0 5px; }
+        .question { font-size: 1.6em; font-weight: bold; color: #333; margin: 15px 0 5px; }
+        .sentence { font-size: 1.2em; color: #444; margin: 10px 0; font-style: italic; }
         .hint { color: #777; font-size: 0.9em; margin-bottom: 15px; }
         .options { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; }
         .option-btn {
@@ -55,7 +56,7 @@
         .btn-secondary { background: #eee; color: #333; }
         .btn:disabled { opacity: 0.5; cursor: default; }
         #feedback { margin-top: 15px; font-size: 1.1em; font-weight: bold; min-height: 1.6em; }
-        .speaker-btn { background: none; border: none; font-size: 1.5em; cursor: pointer; vertical-align: middle; margin-left: 5px; }
+        .speaker-btn { background: none; border: none; font-size: 1.4em; cursor: pointer; vertical-align: middle; margin-left: 5px; }
         .footer { margin-top: 15px; font-size: 0.8em; color: #999; }
 
         .keyboard { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
@@ -78,13 +79,9 @@
         .overlay-card h2 { margin-top: 0; color: #333; }
         .error-list { text-align: left; margin: 15px 0; font-size: 0.95em; color: #555; }
         .error-list li { margin-bottom: 6px; }
-        .level-up-banner {
-            position: fixed; top: 20%; left: 50%; transform: translateX(-50%);
-            background: #4caf50; color: white; padding: 15px 30px; border-radius: 15px;
-            font-size: 1.5em; font-weight: bold; z-index: 20; opacity: 0; pointer-events: none;
-            transition: opacity 0.3s;
-        }
-        .level-up-banner.show { opacity: 1; }
+        .stars { font-size: 2.5em; margin: 10px 0; }
+        .stars .star { color: #ddd; }
+        .stars .star.filled { color: #ffc107; }
     </style>
 </head>
 <body>
@@ -95,6 +92,7 @@
         </div>
         <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar"></div></div>
         <div class="question" id="question">Загрузка...</div>
+        <div class="sentence" id="sentence" style="display:none;"></div>
         <div class="hint" id="hint">Выберыце пераклад</div>
         <div class="options" id="options" style="display:none;"></div>
         <div class="input-area" id="inputArea" style="display:none;">
@@ -109,6 +107,19 @@
         <div class="footer">Словы гучаць праз браўзер</div>
     </div>
 
+    <!-- Экран завершения уровня -->
+    <div class="overlay hidden" id="levelCompleteOverlay">
+        <div class="overlay-card">
+            <h2>🎉 Узровень пройдзены!</h2>
+            <div class="stars" id="starsDisplay">
+                <span class="star">★</span><span class="star">★</span><span class="star">★</span>
+            </div>
+            <p id="levelStats"></p>
+            <button class="btn btn-primary" id="nextLevelBtn" style="width:100%;">Далей</button>
+        </div>
+    </div>
+
+    <!-- Экран ошибок -->
     <div class="overlay hidden" id="errorOverlay">
         <div class="overlay-card">
             <h2>😕 Ёсць памылкі</h2>
@@ -118,38 +129,69 @@
         </div>
     </div>
 
-    <div class="level-up-banner" id="levelUpBanner">🎉 Новы ўзровень!</div>
-
     <script>
+        // === ДАННЫЕ: категория "Прывітанні" ===
+        // sentenceRu / sentenceBy — предложение с пропуском ___ на русском/белорусском
         const WORDS = [
-            { ru: "Привет", by: "Прывітанне", distractors: ["Дзякуй", "Калі ласка", "Да пабачэння"] },
-            { ru: "Спасибо", by: "Дзякуй", distractors: ["Прывітанне", "Калі ласка", "Бывай"] },
-            { ru: "Пожалуйста", by: "Калі ласка", distractors: ["Дзякуй", "Прывітанне", "Да пабачэння"] },
-            { ru: "До свидания", by: "Да пабачэння", distractors: ["Прывітанне", "Дзякуй", "Калі ласка"] },
-            { ru: "Доброе утро", by: "Добрай раніцы", distractors: ["Дабранач", "Дзякуй", "Прывітанне"] },
-            { ru: "Спокойной ночи", by: "Дабранач", distractors: ["Добрай раніцы", "Бывай", "Калі ласка"] }
+            { ru: "Привет", by: "Прывітанне",
+              sentenceRu: "«___! Як справы?»", sentenceBy: "«Прывітанне! Як справы?»",
+              distractors: ["Дзякуй", "Калі ласка", "Да пабачэння"] },
+            { ru: "Спасибо", by: "Дзякуй",
+              sentenceRu: "«Вялікі ___.»", sentenceBy: "«Вялікі дзякуй.»",
+              distractors: ["Прывітанне", "Калі ласка", "Бывай"] },
+            { ru: "Пожалуйста", by: "Калі ласка",
+              sentenceRu: "«___, дапамажыце.»", sentenceBy: "«Калі ласка, дапамажыце.»",
+              distractors: ["Дзякуй", "Прывітанне", "Да пабачэння"] },
+            { ru: "До свидания", by: "Да пабачэння",
+              sentenceRu: "«___, сябар.»", sentenceBy: "«Да пабачэння, сябар.»",
+              distractors: ["Прывітанне", "Дзякуй", "Калі ласка"] },
+            { ru: "Доброе утро", by: "Добрай раніцы",
+              sentenceRu: "«___! Час уставаць.»", sentenceBy: "«Добрай раніцы! Час уставаць.»",
+              distractors: ["Дабранач", "Дзякуй", "Прывітанне"] },
+            { ru: "Спокойной ночи", by: "Дабранач",
+              sentenceRu: "«___, сонца.»", sentenceBy: "«Дабранач, сонца.»",
+              distractors: ["Добрай раніцы", "Бывай", "Калі ласка"] }
         ];
 
-        const XP_PER_LEVEL = 100;
+        // Уровень 1: последовательность заданий (по возрастанию сложности)
+        // type: 'choice' | 'sentence-choice' | 'input' | 'sentence-input'
+        // wordIndex — индекс слова в WORDS
+        const LEVEL_1 = [
+            { type: 'choice', wordIndex: 0 },          // Прывітанне — узнавание
+            { type: 'choice', wordIndex: 1 },          // Дзякуй — узнавание
+            { type: 'sentence-choice', wordIndex: 0 }, // Прывітанне в предложении
+            { type: 'sentence-choice', wordIndex: 1 }, // Дзякуй в предложении
+            { type: 'input', wordIndex: 0 },           // Прывітанне — ввод
+            { type: 'input', wordIndex: 1 },           // Дзякуй — ввод
+            { type: 'sentence-input', wordIndex: 0 },  // Прывітанне в предложение
+            { type: 'sentence-input', wordIndex: 1 }   // Дзякуй в предложение
+        ];
+
         const XP_PER_CORRECT = 12;
-        const TASK_TYPES = ['choice', 'input'];
         const BELARUSIAN_KEYS = ['ў', 'і', '’'];
 
         let state = {
-            level: 1, xp: 0,
-            currentWord: null, currentType: 'choice', answered: false,
+            level: 1,
+            xp: 0,
+            taskIndex: 0,
+            tasks: LEVEL_1,
+            currentTask: null,
+            currentWord: null,
+            answered: false,
             errorsThisLevel: [],
             isRetryingErrors: false
         };
 
+        // === ХРАНЕНИЕ ===
         function saveState() {
-            localStorage.setItem('mova_save_v5', JSON.stringify({ level: state.level, xp: state.xp }));
+            localStorage.setItem('mova_save_v6', JSON.stringify({ level: state.level, xp: state.xp }));
         }
         function loadState() {
-            const saved = localStorage.getItem('mova_save_v5');
+            const saved = localStorage.getItem('mova_save_v6');
             if (saved) { try { const p = JSON.parse(saved); state.level = p.level || 1; state.xp = p.xp || 0; } catch(e){} }
         }
 
+        // === ОЗВУЧКА ===
         function speak(text) {
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
@@ -159,6 +201,7 @@
             }
         }
 
+        // === ЗВУКИ ===
         let audioCtx = null;
         function initAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -217,56 +260,82 @@
         function updateHUD() {
             document.getElementById('levelNum').textContent = state.level;
             document.getElementById('xpNum').textContent = state.xp;
-            const progress = (state.xp % XP_PER_LEVEL) / XP_PER_LEVEL * 100;
+            const total = state.tasks.length;
+            const done = state.taskIndex;
+            const progress = Math.min(100, (done / total) * 100);
             document.getElementById('xpBar').style.width = progress + '%';
         }
 
-        function pickTask() {
-            if (state.isRetryingErrors && state.errorsThisLevel.length > 0) {
-                const idx = Math.floor(Math.random() * state.errorsThisLevel.length);
-                state.currentWord = state.errorsThisLevel[idx];
-            } else {
-                const idx = Math.floor(Math.random() * WORDS.length);
-                state.currentWord = WORDS[idx];
+        // === ЗАДАНИЯ ===
+        function loadTask() {
+            if (state.taskIndex >= state.tasks.length) {
+                finishLevel();
+                return;
             }
-            state.currentType = TASK_TYPES[Math.floor(Math.random() * TASK_TYPES.length)];
+            state.currentTask = state.tasks[state.taskIndex];
+            state.currentWord = WORDS[state.currentTask.wordIndex];
             state.answered = false;
+            renderTask();
         }
 
         function renderTask() {
+            const task = state.currentTask;
             const word = state.currentWord;
-            const type = state.currentType;
             document.getElementById('feedback').textContent = '';
-            document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
-            
+            document.getElementById('sentence').style.display = 'none';
+
+            if (task.type === 'choice') {
+                document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
+                document.getElementById('hint').textContent = 'Выберыце пераклад на беларускую';
+                renderChoiceOptions(word.by, word.distractors);
+            } else if (task.type === 'sentence-choice') {
+                document.getElementById('question').textContent = 'Дапоўніце сказ';
+                document.getElementById('sentence').style.display = 'block';
+                document.getElementById('sentence').textContent = word.sentenceRu;
+                document.getElementById('hint').textContent = 'Выберыце патрэбнае слова';
+                // дистракторы — другие приветствия
+                renderChoiceOptions(word.by, word.distractors);
+            } else if (task.type === 'input') {
+                document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
+                document.getElementById('hint').textContent = 'Напішыце пераклад па-беларуску';
+                renderInputArea();
+            } else if (task.type === 'sentence-input') {
+                document.getElementById('question').textContent = 'Дапоўніце сказ';
+                document.getElementById('sentence').style.display = 'block';
+                document.getElementById('sentence').textContent = word.sentenceRu;
+                document.getElementById('hint').textContent = 'Напішыце патрэбнае слова';
+                renderInputArea();
+            }
+        }
+
+        function renderChoiceOptions(correct, distractors) {
             const optionsDiv = document.getElementById('options');
             const inputArea = document.getElementById('inputArea');
-            
-            if (type === 'choice') {
-                document.getElementById('hint').textContent = 'Выберыце пераклад на беларускую';
-                optionsDiv.style.display = 'flex';
-                inputArea.style.display = 'none';
-                const opts = shuffle([word.by, ...word.distractors]).slice(0, 4);
-                if (!opts.includes(word.by)) opts[0] = word.by;
-                optionsDiv.innerHTML = '';
-                opts.forEach(opt => {
-                    const btn = document.createElement('button');
-                    btn.className = 'option-btn';
-                    btn.textContent = opt;
-                    btn.onclick = () => handleChoice(btn, opt, word.by);
-                    optionsDiv.appendChild(btn);
-                });
-            } else {
-                document.getElementById('hint').textContent = 'Напішыце пераклад па-беларуску';
-                optionsDiv.style.display = 'none';
-                inputArea.style.display = 'flex';
-                const inp = document.getElementById('textInput');
-                inp.value = '';
-                inp.disabled = false;
-                document.getElementById('submitBtn').disabled = false;
-                document.getElementById('revealBtn').disabled = false;
-                inp.focus();
-            }
+            optionsDiv.style.display = 'flex';
+            inputArea.style.display = 'none';
+            const opts = shuffle([correct, ...distractors]).slice(0, 4);
+            if (!opts.includes(correct)) opts[0] = correct;
+            optionsDiv.innerHTML = '';
+            opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.onclick = () => handleChoice(btn, opt, correct);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function renderInputArea() {
+            const optionsDiv = document.getElementById('options');
+            const inputArea = document.getElementById('inputArea');
+            optionsDiv.style.display = 'none';
+            inputArea.style.display = 'flex';
+            const inp = document.getElementById('textInput');
+            inp.value = '';
+            inp.disabled = false;
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('revealBtn').disabled = false;
+            inp.focus();
         }
 
         function registerError(word) {
@@ -279,7 +348,7 @@
             if (state.answered) return;
             state.answered = true;
             document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
-            
+
             if (chosen === correct) {
                 btn.classList.add('correct');
                 document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
@@ -294,7 +363,7 @@
                 registerError(state.currentWord);
             }
             saveState(); updateHUD();
-            setTimeout(() => { pickTask(); renderTask(); }, 1500);
+            setTimeout(nextTask, 1500);
         }
 
         function handleInputSubmit() {
@@ -306,7 +375,7 @@
             inp.disabled = true;
             document.getElementById('submitBtn').disabled = true;
             document.getElementById('revealBtn').disabled = true;
-            
+
             const correct = state.currentWord.by;
             if (val.toLowerCase() === correct.toLowerCase()) {
                 document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
@@ -320,7 +389,7 @@
                 registerError(state.currentWord);
             }
             saveState(); updateHUD();
-            setTimeout(() => { pickTask(); renderTask(); }, 1500);
+            setTimeout(nextTask, 1500);
         }
 
         function revealAnswer() {
@@ -334,31 +403,46 @@
             document.getElementById('feedback').style.color = '#888';
             registerError(state.currentWord);
             saveState();
-            setTimeout(() => { pickTask(); renderTask(); }, 1500);
+            setTimeout(nextTask, 1500);
         }
 
         function addXP(amount) {
             state.xp += amount;
-            const newLevel = Math.floor(state.xp / XP_PER_LEVEL) + 1;
-            if (newLevel > state.level) {
-                state.level = newLevel;
-                showLevelUp();
-            }
         }
 
-        function showLevelUp() {
-            const banner = document.getElementById('levelUpBanner');
-            banner.classList.add('show');
-            setTimeout(() => {
-                banner.classList.remove('show');
-                if (state.errorsThisLevel.length > 0 && !state.isRetryingErrors) {
+        function nextTask() {
+            state.taskIndex++;
+            updateHUD();
+            loadTask();
+        }
+
+        // === ЗАВЕРШЕНИЕ УРОВНЯ ===
+        function finishLevel() {
+            const total = state.tasks.length;
+            const errors = state.errorsThisLevel.length;
+            let stars = 3;
+            if (errors >= 1) stars = 2;
+            if (errors >= 3) stars = 1;
+            document.getElementById('starsDisplay').querySelectorAll('.star').forEach((el, i) => {
+                if (i < stars) el.classList.add('filled');
+            });
+            document.getElementById('levelStats').textContent =
+                'Без памылак: ' + (total - errors) + ' з ' + total + '. Памылак: ' + errors + '.';
+            document.getElementById('levelCompleteOverlay').classList.remove('hidden');
+
+            if (errors > 0) {
+                // показываем ошибки после экрана завершения, по кнопке "Далей"
+                document.getElementById('nextLevelBtn').onclick = () => {
+                    document.getElementById('levelCompleteOverlay').classList.add('hidden');
                     showErrorOverlay();
-                } else {
-                    state.errorsThisLevel = [];
-                    state.isRetryingErrors = false;
-                    saveState();
-                }
-            }, 1200);
+                };
+            } else {
+                document.getElementById('nextLevelBtn').onclick = () => {
+                    document.getElementById('levelCompleteOverlay').classList.add('hidden');
+                    resetLevel();
+                };
+            }
+            saveState();
         }
 
         function showErrorOverlay() {
@@ -374,19 +458,42 @@
 
         function retryErrors() {
             document.getElementById('errorOverlay').classList.add('hidden');
+            // Формируем новый набор заданий только по ошибочным словам
+            const errorWords = state.errorsThisLevel.slice();
+            const retryTasks = [];
+            errorWords.forEach(w => {
+                const idx = WORDS.findIndex(x => x.ru === w.ru);
+                retryTasks.push({ type: 'sentence-choice', wordIndex: idx });
+                retryTasks.push({ type: 'sentence-input', wordIndex: idx });
+            });
+            state.tasks = retryTasks;
+            state.taskIndex = 0;
+            state.errorsThisLevel = [];
             state.isRetryingErrors = true;
-            pickTask(); renderTask();
+            loadTask();
         }
 
+        function resetLevel() {
+            state.tasks = LEVEL_1;
+            state.taskIndex = 0;
+            state.errorsThisLevel = [];
+            state.isRetryingErrors = false;
+            state.level++;
+            document.getElementById('levelNum').textContent = state.level;
+            saveState();
+            loadTask();
+        }
+
+        // === ОБРАБОТЧИКИ ===
         document.getElementById('submitBtn').onclick = handleInputSubmit;
         document.getElementById('revealBtn').onclick = revealAnswer;
         document.getElementById('textInput').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleInputSubmit();
         });
-        document.getElementById('retryErrorsBtn').onclick = retryErrors;
 
+        // === СТАРТ ===
         function init() {
-            loadState(); updateHUD(); renderKeyboard(); pickTask(); renderTask();
+            loadState(); updateHUD(); renderKeyboard(); loadTask();
         }
         init();
     </script>
