@@ -2,30 +2,191 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Мова: Игра</title>
     <style>
-        body { font-family: sans-serif; text-align: center; background: #f0f0f0; padding: 50px; }
-        .card { background: white; padding: 30px; border-radius: 15px; max-width: 400px; margin: 0 auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        h1 { color: #333; }
-        .word { font-size: 2em; margin: 20px 0; color: #007acc; font-weight: bold; }
-        button { background: #007acc; color: white; border: none; padding: 15px 30px; font-size: 1.2em; border-radius: 10px; cursor: pointer; }
-        button:hover { background: #005a9e; }
-        #result { margin-top: 20px; font-size: 1.5em; font-weight: bold; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 0.9em; color: #555; }
+        .xp-bar-bg { background: #e0e0e0; border-radius: 10px; height: 12px; width: 100%; margin: 10px 0 20px; overflow: hidden; }
+        .xp-bar-fill { background: #4caf50; height: 100%; width: 0%; transition: width 0.4s ease; border-radius: 10px; }
+        .question { font-size: 1.6em; font-weight: bold; color: #333; margin: 20px 0; }
+        .sub { color: #777; font-size: 0.9em; margin-bottom: 20px; }
+        .options { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        .option-btn {
+            background: #f5f5f5;
+            border: 2px solid #ddd;
+            padding: 15px;
+            font-size: 1.1em;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .option-btn:hover:not(:disabled) { background: #e8e8ff; border-color: #667eea; }
+        .option-btn:disabled { cursor: default; opacity: 0.8; }
+        .option-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; }
+        .option-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        #feedback { margin-top: 20px; font-size: 1.2em; font-weight: bold; min-height: 1.5em; }
+        .footer { margin-top: 20px; font-size: 0.8em; color: #999; }
+        .level-up { animation: pop 0.5s ease; }
+        @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h1>Уровень 1</h1>
-        <p>Как сказать "Спасибо" по-белорусски?</p>
-        <div class="word">?</div>
-        <button onclick="checkAnswer()">Дзякуй</button>
-        <button onclick="checkAnswer()">Калі ласка</button>
-        <div id="result"></div>
+    <div class="card" id="gameCard">
+        <div class="header">
+            <span>Уровень <b id="levelNum">1</b></span>
+            <span>⭐ <b id="xpNum">0</b> XP</span>
+        </div>
+        <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar"></div></div>
+        <div class="question" id="question">Загрузка...</div>
+        <div class="sub">Выберите перевод на белорусский</div>
+        <div class="options" id="options"></div>
+        <div id="feedback"></div>
+        <div class="footer">Прогресс сохраняется автоматически</div>
     </div>
+
     <script>
-        function checkAnswer() {
-            document.getElementById('result').innerHTML = "✅ Правильно! +10 XP";
+        // === ДАННЫЕ ===
+        const WORDS = [
+            { ru: "Спасибо", by: "Дзякуй", distractors: ["Калі ласка", "Прывітанне", "Да пабачэння"] },
+            { ru: "Пожалуйста", by: "Калі ласка", distractors: ["Дзякуй", "Вітаю", "Бывай"] },
+            { ru: "Привет", by: "Прывітанне", distractors: ["Дзякуй", "Калі ласка", "Да пабачэння"] },
+            { ru: "До свидания", by: "Да пабачэння", distractors: ["Прывітанне", "Дзякуй", "Калі ласка"] },
+            { ru: "Да", by: "Так", distractors: ["Не", "Добра", "Вядома"] },
+            { ru: "Нет", by: "Не", distractors: ["Так", "Дрэнна", "Няма"] },
+            { ru: "Хорошо", by: "Добра", distractors: ["Дрэнна", "Так", "Кепска"] },
+            { ru: "Плохо", by: "Дрэнна", distractors: ["Добра", "Кепска", "Не"] },
+            { ru: "Вода", by: "Вада", distractors: ["Хлеб", "Малако", "Чай"] },
+            { ru: "Хлеб", by: "Хлеб", distractors: ["Вада", "Малако", "Соль"] },
+            { ru: "Молоко", by: "Малако", distractors: ["Вада", "Хлеб", "Чай"] },
+            { ru: "Чай", by: "Чай", distractors: ["Кава", "Вада", "Малако"] }
+        ];
+
+        const XP_PER_LEVEL = 100; // сколько XP нужно на уровень
+        const XP_PER_CORRECT = 10;
+
+        // === СОСТОЯНИЕ ===
+        let state = {
+            level: 1,
+            xp: 0,
+            currentWord: null,
+            answered: false
+        };
+
+        // === ХРАНЕНИЕ ===
+        function saveState() {
+            localStorage.setItem('mova_save', JSON.stringify({ level: state.level, xp: state.xp }));
         }
+        function loadState() {
+            const saved = localStorage.getItem('mova_save');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state.level = parsed.level || 1;
+                    state.xp = parsed.xp || 0;
+                } catch(e) { /* игнорируем битые данные */ }
+            }
+        }
+
+        // === ИГРОВАЯ ЛОГИКА ===
+        function shuffle(arr) {
+            return arr.slice().sort(() => Math.random() - 0.5);
+        }
+
+        function updateHUD() {
+            document.getElementById('levelNum').textContent = state.level;
+            document.getElementById('xpNum').textContent = state.xp;
+            const progress = (state.xp % XP_PER_LEVEL) / XP_PER_LEVEL * 100;
+            document.getElementById('xpBar').style.width = progress + '%';
+        }
+
+        function pickWord() {
+            // Чтобы слова не повторялись подряд, можно хранить последний индекс
+            const idx = Math.floor(Math.random() * WORDS.length);
+            state.currentWord = WORDS[idx];
+            state.answered = false;
+        }
+
+        function renderQuestion() {
+            const word = state.currentWord;
+            document.getElementById('question').textContent = word.ru;
+            document.getElementById('feedback').textContent = '';
+            const opts = shuffle([word.by, ...word.distractors]).slice(0, 4);
+            // на всякий случай убедимся, что правильный ответ есть
+            if (!opts.includes(word.by)) opts[0] = word.by;
+            const container = document.getElementById('options');
+            container.innerHTML = '';
+            opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.onclick = () => handleAnswer(btn, opt, word.by);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(btn, chosen, correct) {
+            if (state.answered) return;
+            state.answered = true;
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.disabled = true);
+
+            if (chosen === correct) {
+                btn.classList.add('correct');
+                document.getElementById('feedback').textContent = '✅ Правильно! +' + XP_PER_CORRECT + ' XP';
+                document.getElementById('feedback').style.color = '#28a745';
+                state.xp += XP_PER_CORRECT;
+                // проверка на уровень
+                const newLevel = Math.floor(state.xp / XP_PER_LEVEL) + 1;
+                if (newLevel > state.level) {
+                    state.level = newLevel;
+                    document.getElementById('gameCard').classList.add('level-up');
+                    setTimeout(() => document.getElementById('gameCard').classList.remove('level-up'), 600);
+                }
+            } else {
+                btn.classList.add('wrong');
+                document.getElementById('feedback').textContent = '❌ Неверно. Правильно: ' + correct;
+                document.getElementById('feedback').style.color = '#dc3545';
+                allBtns.forEach(b => { if (b.textContent === correct) b.classList.add('correct'); });
+            }
+
+            saveState();
+            updateHUD();
+
+            setTimeout(() => {
+                pickWord();
+                renderQuestion();
+            }, 1400);
+        }
+
+        // === СТАРТ ===
+        function init() {
+            loadState();
+            updateHUD();
+            pickWord();
+            renderQuestion();
+        }
+
+        init();
     </script>
 </body>
 </html>
