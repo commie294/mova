@@ -90,10 +90,34 @@
         .stars { font-size: 2.5em; margin: 10px 0; }
         .stars .star { color: #ddd; }
         .stars .star.filled { color: #ffc107; }
+
+        /* Стили для диалога с персонажем */
+        .character-avatar {
+            font-size: 4em; margin-bottom: 10px;
+        }
+        .dialogue-box {
+            background: #f0f4ff; border-radius: 15px; padding: 20px; margin: 15px 0;
+            position: relative; border: 2px solid #d0dfff;
+        }
+        .dialogue-text { font-size: 1.2em; color: #333; font-weight: bold; }
+        .dialogue-hint { font-size: 0.9em; color: #666; margin-top: 5px; font-style: italic; }
     </style>
 </head>
 <body>
-    <div class="card" id="gameCard">
+    <!-- ЭКРАН ЗНАКОМСТВА (ДИАЛОГ) -->
+    <div class="card" id="introCard" style="display:none;">
+        <div class="character-avatar">🧑‍🌾</div>
+        <h2>Алесь</h2>
+        <div class="dialogue-box">
+            <div class="dialogue-text" id="introDialogueText">Прывітанне!</div>
+            <div class="dialogue-hint" id="introDialogueHint">(Привет!)</div>
+        </div>
+        <div class="options" id="introOptions" style="display:flex;"></div>
+        <div id="introFeedback" style="margin-top:15px; font-weight:bold;"></div>
+    </div>
+
+    <!-- ОСНОВНОЙ ЭКРАН ИГРЫ -->
+    <div class="card" id="gameCard" style="display:none;">
         <div class="header">
             <span>Вандроўнік · <b id="levelNum">1</b></span>
             <span>⭐ <b id="xpNum">0</b> XP</span>
@@ -118,6 +142,7 @@
         <div class="footer" id="footerInfo">Словы гучаць праз браўзер</div>
     </div>
 
+    <!-- Экран завершения уровня -->
     <div class="overlay hidden" id="levelCompleteOverlay">
         <div class="overlay-card">
             <h2>🎉 Узровень пройдзены!</h2>
@@ -129,6 +154,7 @@
         </div>
     </div>
 
+    <!-- Экран ошибок -->
     <div class="overlay hidden" id="errorOverlay">
         <div class="overlay-card">
             <h2>😕 Ёсць памылкі</h2>
@@ -139,7 +165,7 @@
     </div>
 
     <script>
-        // === СЛОВАРЬ: 5 уровней по 10 слов ===
+        // === СЛОВАРЬ ===
         const LEVELS = [
             { words: [
                 { ru: "Привет", by: "Прывітанне", sentenceBy: "Прывітанне! Як справы?" },
@@ -153,6 +179,7 @@
                 { ru: "Добрый день", by: "Добры дзень", sentenceBy: "Добры дзень, як маецеся?" },
                 { ru: "Как дела?", by: "Як справы?", sentenceBy: "Прывітанне! Як справы?" }
             ]},
+            // ... остальные уровни остаются без изменений ...
             { words: [
                 { ru: "Да", by: "Так", sentenceBy: "Так, я згодны." },
                 { ru: "Нет", by: "Не", sentenceBy: "Не, дзякуй." },
@@ -206,7 +233,7 @@
         const XP_PER_CORRECT = 12;
         const BELARUSIAN_KEYS = ['ў', 'і', '’'];
 
-        // Простой словарь для кликабельных слов
+        // Словарь для перевода слов
         const DICT = {
             "прывітанне":"привет","як":"как","справы":"дела","вялікі":"большой","дзякуй":"спасибо",
             "за":"за","дапамогу":"помощь","калі":"если","ласка":"пожалуйста","сядайце":"садитесь",
@@ -233,6 +260,15 @@
             "пакуль":"пока"
         };
 
+        // Функция нормализации ответа (убирает знаки препинания, пробелы, приводит к нижнему регистру)
+        function normalizeAnswer(text) {
+            return text
+                .toLowerCase()
+                .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?«»"']/g, '') // убираем знаки
+                .replace(/\s+/g, ' ') // заменяем множественные пробелы на один
+                .trim();
+        }
+
         let state = {
             level: 1,
             xp: 0,
@@ -241,15 +277,27 @@
             currentWord: null,
             answered: false,
             errorsThisLevel: [],
-            isRetryingErrors: false
+            isRetryingErrors: false,
+            hasMetAles: false // флаг, знаком ли игрок с персонажем
         };
 
         function saveState() {
-            localStorage.setItem('mova_save_v7b', JSON.stringify({ level: state.level, xp: state.xp }));
+            localStorage.setItem('mova_save_v8', JSON.stringify({
+                level: state.level,
+                xp: state.xp,
+                hasMetAles: state.hasMetAles
+            }));
         }
         function loadState() {
-            const saved = localStorage.getItem('mova_save_v7b');
-            if (saved) { try { const p = JSON.parse(saved); state.level = p.level || 1; state.xp = p.xp || 0; } catch(e){} }
+            const saved = localStorage.getItem('mova_save_v8');
+            if (saved) {
+                try {
+                    const p = JSON.parse(saved);
+                    state.level = p.level || 1;
+                    state.xp = p.xp || 0;
+                    state.hasMetAles = p.hasMetAles || false;
+                } catch(e){}
+            }
         }
 
         function speak(text) {
@@ -292,6 +340,7 @@
 
         function animateCard(type) {
             const card = document.getElementById('gameCard');
+            if (!card) return;
             card.classList.add(type);
             setTimeout(() => card.classList.remove(type), 400);
         }
@@ -327,7 +376,101 @@
                 'Заданне ' + Math.min(done + 1, total) + ' з ' + total + ' · Словы гучаць праз браўзер';
         }
 
-        // === ФОРМИРОВАНИЕ ЗАДАНИЙ ===
+        // === СЮЖЕТ: ДИАЛОГ С АЛЕСЕМ ===
+        const introDialogues = [
+            {
+                npcText: "Прывітанне! Мяне завуць Алесь. Як твае справы?",
+                npcHint: "(Привет! Меня зовут Алесь. Как твои дела?)",
+                options: [
+                    { text: "Добра, дзякуй!", correct: true },
+                    { text: "Да пабачэння", correct: false },
+                    { text: "Дабранач", correct: false }
+                ]
+            },
+            {
+                npcText: "Я з Беларусі. А адкуль ты?",
+                npcHint: "(Я из Беларуси. А откуда ты?)",
+                options: [
+                    { text: "Я з Расіі", correct: true },
+                    { text: "Як справы?", correct: false },
+                    { text: "Так, вядома", correct: false }
+                ]
+            },
+            {
+                npcText: "Прыемна пазнаёміцца! Давай вучыць беларускую мову разам?",
+                npcHint: "(Приятно познакомиться! Давай учить белорусский язык вместе?)",
+                options: [
+                    { text: "Так, давай!", correct: true },
+                    { text: "Не, дзякуй", correct: false },
+                    { text: "Да пабачэння", correct: false }
+                ]
+            }
+        ];
+
+        let currentIntroIndex = 0;
+
+        function showIntroStep() {
+            const card = document.getElementById('introCard');
+            card.style.display = 'block';
+            document.getElementById('gameCard').style.display = 'none';
+            
+            const dialog = introDialogues[currentIntroIndex];
+            document.getElementById('introDialogueText').textContent = dialog.npcText;
+            document.getElementById('introDialogueHint').textContent = dialog.npcHint;
+            
+            const optionsDiv = document.getElementById('introOptions');
+            optionsDiv.innerHTML = '';
+            document.getElementById('introFeedback').textContent = '';
+
+            shuffle(dialog.options).forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt.text;
+                btn.onclick = () => handleIntroAnswer(btn, opt.correct, opt.text, dialog.options.find(o => o.correct).text);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function handleIntroAnswer(btn, isCorrect, chosenText, correctText) {
+            document.querySelectorAll('#introOptions .option-btn').forEach(b => b.disabled = true);
+            const feedbackDiv = document.getElementById('introFeedback');
+            
+            if (isCorrect) {
+                btn.classList.add('correct');
+                feedbackDiv.textContent = "✅ Выдатна!";
+                feedbackDiv.style.color = '#28a745';
+                playCorrectSound();
+                
+                setTimeout(() => {
+                    currentIntroIndex++;
+                    if (currentIntroIndex < introDialogues.length) {
+                        showIntroStep();
+                    } else {
+                        // Диалог завершен, переходим к игре
+                        state.hasMetAles = true;
+                        saveState();
+                        document.getElementById('introCard').style.display = 'none';
+                        document.getElementById('gameCard').style.display = 'block';
+                        initGame();
+                    }
+                }, 1500);
+            } else {
+                btn.classList.add('wrong');
+                feedbackDiv.textContent = "❌ Не зусім. Правільны адказ: " + correctText;
+                feedbackDiv.style.color = '#dc3545';
+                playWrongSound();
+                setTimeout(() => {
+                    // Разрешаем попробовать снова
+                    document.querySelectorAll('#introOptions .option-btn').forEach(b => {
+                        b.disabled = false;
+                        b.classList.remove('wrong');
+                    });
+                    feedbackDiv.textContent = '';
+                }, 1500);
+            }
+        }
+
+        // === ОСНОВНАЯ ИГРА ===
         function buildTasksForLevel(levelIndex) {
             const words = LEVELS[levelIndex].words;
             const tasks = [];
@@ -357,12 +500,13 @@
                 document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
                 document.getElementById('hint').textContent = 'Выберыце пераклад на беларускую';
                 renderChoiceOptions(word, LEVELS[state.level - 1].words);
+                renderSentence(word.sentenceBy); // Показываем предложение только тут
             } else {
                 document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
                 document.getElementById('hint').textContent = 'Напішыце пераклад па-беларуску';
                 renderInputArea();
+                // В задании на ввод НЕ показываем предложение-подсказку
             }
-            renderSentence(word.sentenceBy);
         }
 
         function renderSentence(sentenceBy) {
@@ -458,8 +602,10 @@
             inp.disabled = true;
             document.getElementById('submitBtn').disabled = true;
             document.getElementById('revealBtn').disabled = true;
+            
             const correct = state.currentWord.by;
-            if (val.toLowerCase() === correct.toLowerCase()) {
+            // Используем нормализацию
+            if (normalizeAnswer(val) === normalizeAnswer(correct)) {
                 document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
                 document.getElementById('feedback').style.color = '#28a745';
                 playCorrectSound(); animateCard('bounce');
@@ -494,7 +640,6 @@
             loadTask();
         }
 
-        // === ЗАВЕРШЕНИЕ УРОВНЯ ===
         function finishLevel() {
             const total = state.tasks.length;
             const errors = state.errorsThisLevel.length;
@@ -573,7 +718,15 @@
             }
         }
 
-        // === ОБРАБОТЧИКИ ===
+        function initGame() {
+            state.tasks = buildTasksForLevel(state.level - 1);
+            state.taskIndex = 0;
+            state.errorsThisLevel = [];
+            updateHUD();
+            renderKeyboard();
+            loadTask();
+        }
+
         document.getElementById('submitBtn').onclick = handleInputSubmit;
         document.getElementById('revealBtn').onclick = revealAnswer;
         document.getElementById('textInput').addEventListener('keydown', (e) => {
@@ -582,17 +735,23 @@
         document.getElementById('retryErrorsBtn').onclick = retryErrors;
 
         // === СТАРТ ===
-        function init() {
+        function start() {
             loadState();
             if (state.level > LEVELS.length) state.level = 1;
-            state.tasks = buildTasksForLevel(state.level - 1);
-            state.taskIndex = 0;
-            state.errorsThisLevel = [];
-            updateHUD();
-            renderKeyboard();
-            loadTask();
+            
+            if (!state.hasMetAles) {
+                // Показываем знакомство
+                document.getElementById('introCard').style.display = 'block';
+                document.getElementById('gameCard').style.display = 'none';
+                showIntroStep();
+            } else {
+                // Сразу играем
+                document.getElementById('introCard').style.display = 'none';
+                document.getElementById('gameCard').style.display = 'block';
+                initGame();
+            }
         }
-        init();
+        start();
     </script>
 </body>
 </html>
