@@ -59,10 +59,10 @@
         .footer { margin-top: 15px; font-size: 0.8em; color: #999; }
 
         /* Экранная клавиатура */
-        .keyboard { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+        .keyboard { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
         .key {
-            padding: 8px 12px; font-size: 1.1em; background: #f0f0f0; border: 1px solid #ccc;
-            border-radius: 8px; cursor: pointer; user-select: none;
+            padding: 10px 16px; font-size: 1.2em; background: #f0f0f0; border: 1px solid #ccc;
+            border-radius: 10px; cursor: pointer; user-select: none;
         }
         .key:hover { background: #e0e0ff; }
         .key-special { background: #ffe0e0; }
@@ -137,13 +137,13 @@
         const XP_PER_LEVEL = 100;
         const XP_PER_CORRECT = 12;
         const TASK_TYPES = ['choice', 'input'];
-        const BELARUSIAN_KEYS = ['ў', 'і', 'ё', 'э', 'ы', '’', 'дж', 'дз'];
+        const BELARUSIAN_KEYS = ['ў', 'і', '’'];
 
         let state = {
             level: 1, xp: 0,
             currentWord: null, currentType: 'choice', answered: false,
-            errorsThisLevel: [],      // слова с ошибками за текущий уровень
-            isRetryingErrors: false   // флаг режима "исправление ошибок"
+            errorsThisLevel: [],
+            isRetryingErrors: false
         };
 
         // === ХРАНЕНИЕ ===
@@ -167,7 +167,7 @@
             }
         }
 
-        // === ЗВУКОВЫЕ ЭФФЕКТЫ (Web Audio) ===
+        // === ЗВУКОВЫЕ ЭФФЕКТЫ ===
         let audioCtx = null;
         function initAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -235,7 +235,6 @@
 
         function pickTask() {
             if (state.isRetryingErrors && state.errorsThisLevel.length > 0) {
-                // В режиме исправления берём слово из списка ошибок
                 const idx = Math.floor(Math.random() * state.errorsThisLevel.length);
                 state.currentWord = state.errorsThisLevel[idx];
             } else {
@@ -364,11 +363,9 @@
             banner.classList.add('show');
             setTimeout(() => {
                 banner.classList.remove('show');
-                // Проверяем ошибки в уровне
                 if (state.errorsThisLevel.length > 0 && !state.isRetryingErrors) {
                     showErrorOverlay();
                 } else {
-                    // Ошибок нет или мы только что их исправили — начинаем новый уровень
                     state.errorsThisLevel = [];
                     state.isRetryingErrors = false;
                     saveState();
@@ -390,7 +387,6 @@
         function retryErrors() {
             document.getElementById('errorOverlay').classList.add('hidden');
             state.isRetryingErrors = true;
-            // Оставляем errorsThisLevel, но теперь будем давать только эти слова
             pickTask(); renderTask();
         }
 
