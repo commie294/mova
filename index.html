@@ -34,7 +34,6 @@
         .xp-bar-bg { background: #e0e0e0; border-radius: 10px; height: 12px; width: 100%; margin: 10px 0 20px; overflow: hidden; }
         .xp-bar-fill { background: #4caf50; height: 100%; width: 0%; transition: width 0.4s ease; border-radius: 10px; }
         .question { font-size: 1.6em; font-weight: bold; color: #333; margin: 15px 0 5px; }
-        .sentence { font-size: 1.2em; color: #444; margin: 10px 0; font-style: italic; }
         .hint { color: #777; font-size: 0.9em; margin-bottom: 15px; }
         .options { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; }
         .option-btn {
@@ -67,6 +66,16 @@
         .key:hover { background: #e0e0ff; }
         .key-special { background: #ffe0e0; }
 
+        /* Предложение с кликабельными словами */
+        .sentence-box { margin: 12px 0; padding: 12px; background: #f8f9ff; border-radius: 12px; font-size: 1.1em; }
+        .word-chip {
+            display: inline-block; padding: 3px 6px; margin: 2px; border-radius: 6px;
+            cursor: pointer; transition: background 0.15s; border: 1px dashed transparent;
+        }
+        .word-chip:hover { background: #e0e0ff; border-color: #667eea; }
+        .word-chip.revealed { background: #ffeaa7; border-color: #fdcb6e; }
+        .sentence-translation { font-size: 0.9em; color: #888; margin-top: 6px; min-height: 1.2em; }
+
         .overlay {
             position: fixed; inset: 0; background: rgba(0,0,0,0.6);
             display: flex; align-items: center; justify-content: center; z-index: 10;
@@ -92,8 +101,11 @@
         </div>
         <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar"></div></div>
         <div class="question" id="question">Загрузка...</div>
-        <div class="sentence" id="sentence" style="display:none;"></div>
         <div class="hint" id="hint">Выберыце пераклад</div>
+        <div class="sentence-box" id="sentenceBox" style="display:none;">
+            <div id="sentenceWords"></div>
+            <div class="sentence-translation" id="sentenceTranslation"></div>
+        </div>
         <div class="options" id="options" style="display:none;"></div>
         <div class="input-area" id="inputArea" style="display:none;">
             <input type="text" id="textInput" placeholder="Напішыце па-беларуску..." autocomplete="off">
@@ -130,51 +142,125 @@
     </div>
 
     <script>
-        // === ДАННЫЕ: категория "Прывітанні" ===
-        // sentenceRu / sentenceBy — предложение с пропуском ___ на русском/белорусском
-        const WORDS = [
-            { ru: "Привет", by: "Прывітанне",
-              sentenceRu: "«___! Як справы?»", sentenceBy: "«Прывітанне! Як справы?»",
-              distractors: ["Дзякуй", "Калі ласка", "Да пабачэння"] },
-            { ru: "Спасибо", by: "Дзякуй",
-              sentenceRu: "«Вялікі ___.»", sentenceBy: "«Вялікі дзякуй.»",
-              distractors: ["Прывітанне", "Калі ласка", "Бывай"] },
-            { ru: "Пожалуйста", by: "Калі ласка",
-              sentenceRu: "«___, дапамажыце.»", sentenceBy: "«Калі ласка, дапамажыце.»",
-              distractors: ["Дзякуй", "Прывітанне", "Да пабачэння"] },
-            { ru: "До свидания", by: "Да пабачэння",
-              sentenceRu: "«___, сябар.»", sentenceBy: "«Да пабачэння, сябар.»",
-              distractors: ["Прывітанне", "Дзякуй", "Калі ласка"] },
-            { ru: "Доброе утро", by: "Добрай раніцы",
-              sentenceRu: "«___! Час уставаць.»", sentenceBy: "«Добрай раніцы! Час уставаць.»",
-              distractors: ["Дабранач", "Дзякуй", "Прывітанне"] },
-            { ru: "Спокойной ночи", by: "Дабранач",
-              sentenceRu: "«___, сонца.»", sentenceBy: "«Дабранач, сонца.»",
-              distractors: ["Добрай раніцы", "Бывай", "Калі ласка"] }
-        ];
-
-        // Уровень 1: последовательность заданий (по возрастанию сложности)
-        // type: 'choice' | 'sentence-choice' | 'input' | 'sentence-input'
-        // wordIndex — индекс слова в WORDS
-        const LEVEL_1 = [
-            { type: 'choice', wordIndex: 0 },          // Прывітанне — узнавание
-            { type: 'choice', wordIndex: 1 },          // Дзякуй — узнавание
-            { type: 'sentence-choice', wordIndex: 0 }, // Прывітанне в предложении
-            { type: 'sentence-choice', wordIndex: 1 }, // Дзякуй в предложении
-            { type: 'input', wordIndex: 0 },           // Прывітанне — ввод
-            { type: 'input', wordIndex: 1 },           // Дзякуй — ввод
-            { type: 'sentence-input', wordIndex: 0 },  // Прывітанне в предложение
-            { type: 'sentence-input', wordIndex: 1 }   // Дзякуй в предложение
+        // === СЛОВАРЬ: 5 уровней по 10+ слов ===
+        // sentenceBy — пример предложения на белорусском (для кликабельных слов)
+        const LEVELS = [
+            { // Уровень 1
+                words: [
+                    { ru: "Привет", by: "Прывітанне", sentenceBy: "Прывітанне! Як справы?" },
+                    { ru: "Спасибо", by: "Дзякуй", sentenceBy: "Вялікі дзякуй за дапамогу." },
+                    { ru: "Пожалуйста", by: "Калі ласка", sentenceBy: "Калі ласка, сядайце." },
+                    { ru: "До свидания", by: "Да пабачэння", sentenceBy: "Да пабачэння, сябар!" },
+                    { ru: "Доброе утро", by: "Добрай раніцы", sentenceBy: "Добрай раніцы! Час уставаць." },
+                    { ru: "Спокойной ночи", by: "Дабранач", sentenceBy: "Дабранач, сонца!" },
+                    { ru: "Пока", by: "Бывай", sentenceBy: "Бывай, убачымся!" },
+                    { ru: "Приветствую", by: "Вітаю", sentenceBy: "Вітаю ў нашым горадзе!" },
+                    { ru: "Добрый день", by: "Добры дзень", sentenceBy: "Добры дзень, як маецеся?" },
+                    { ru: "Как дела?", by: "Як справы?", sentenceBy: "Прывітанне! Як справы?" }
+                ]
+            },
+            { // Уровень 2
+                words: [
+                    { ru: "Да", by: "Так", sentenceBy: "Так, я згодны." },
+                    { ru: "Нет", by: "Не", sentenceBy: "Не, дзякуй." },
+                    { ru: "Хорошо", by: "Добра", sentenceBy: "Добра, давай сустрэнемся." },
+                    { ru: "Плохо", by: "Дрэнна", sentenceBy: "Дрэнна сябе адчуваю." },
+                    { ru: "Конечно", by: "Вядома", sentenceBy: "Вядома, я дапамагу." },
+                    { ru: "Может быть", by: "Мабыць", sentenceBy: "Мабыць, ён прыйдзе." },
+                    { ru: "Извините", by: "Прабачце", sentenceBy: "Прабачце, дзе знаходзіцца вакзал?" },
+                    { ru: "Простите", by: "Выбачайце", sentenceBy: "Выбачайце, я спазніўся." },
+                    { ru: "Не за что", by: "Няма за што", sentenceBy: "Няма за што, заўсёды рады." },
+                    { ru: "Здорово", by: "Здароў", sentenceBy: "Здароў, брат!" }
+                ]
+            },
+            { // Уровень 3
+                words: [
+                    { ru: "Как тебя зовут?", by: "Як цябе завуць?", sentenceBy: "Прывітанне! Як цябе завуць?" },
+                    { ru: "Меня зовут…", by: "Мяне завуць…", sentenceBy: "Мяне завуць Алесь." },
+                    { ru: "Приятно познакомиться", by: "Прыемна пазнаёміцца", sentenceBy: "Прыемна пазнаёміцца!" },
+                    { ru: "Откуда ты?", by: "Адкуль ты?", sentenceBy: "Адкуль ты, сябар?" },
+                    { ru: "Я из Беларуси", by: "Я з Беларусі", sentenceBy: "Я з Беларусі, з Мінска." },
+                    { ru: "Где ты живешь?", by: "Дзе ты жывеш?", sentenceBy: "Дзе ты жывеш?" },
+                    { ru: "Я живу в…", by: "Я жыву ў…", sentenceBy: "Я жыву ў Гомелі." },
+                    { ru: "Сколько тебе лет?", by: "Колькі табе гадоў?", sentenceBy: "Колькі табе гадоў?" },
+                    { ru: "Мне … лет", by: "Мне … гадоў", sentenceBy: "Мне дваццаць гадоў." },
+                    { ru: "Ты говоришь по-белорусски?", by: "Ты размаўляеш па-беларуску?", sentenceBy: "Ты размаўляеш па-беларуску?" }
+                ]
+            },
+            { // Уровень 4
+                words: [
+                    { ru: "Доброй ночи", by: "Добрай ночы", sentenceBy: "Добрай ночы, дарагая!" },
+                    { ru: "До встречи", by: "Да сустрэчы", sentenceBy: "Да сустрэчы заўтра!" },
+                    { ru: "Всего доброго", by: "Усяго добрага", sentenceBy: "Усяго добрага вам!" },
+                    { ru: "Счастливого пути", by: "Шчаслівага шляху", sentenceBy: "Шчаслівага шляху, сябар!" },
+                    { ru: "Держись", by: "Трымайся", sentenceBy: "Трымайся, усё будзе добра." },
+                    { ru: "Не волнуйся", by: "Не хвалюйся", sentenceBy: "Не хвалюйся, я побач." },
+                    { ru: "Все будет хорошо", by: "Усё будзе добра", sentenceBy: "Усё будзе добра, павер." },
+                    { ru: "Спасибо за помощь", by: "Дзякуй за дапамогу", sentenceBy: "Дзякуй за дапамогу!" },
+                    { ru: "Пожалуйста (в ответ)", by: "Калі ласка", sentenceBy: "Калі ласка, заўсёды рады." },
+                    { ru: "Нет проблем", by: "Няма праблем", sentenceBy: "Няма праблем, звяртайся." }
+                ]
+            },
+            { // Уровень 5
+                words: [
+                    { ru: "Привет, как поживаешь?", by: "Прывітанне, як маешся?", sentenceBy: "Прывітанне, як маешся?" },
+                    { ru: "Хорошо, спасибо", by: "Добра, дзякуй", sentenceBy: "Добра, дзякуй, а ў цябе?" },
+                    { ru: "А у тебя?", by: "А ў цябе?", sentenceBy: "Добра, дзякуй, а ў цябе?" },
+                    { ru: "Тоже хорошо", by: "Таксама добра", sentenceBy: "Таксама добра, дзякуй." },
+                    { ru: "Что слышно?", by: "Што чуваць?", sentenceBy: "Прывітанне! Што чуваць?" },
+                    { ru: "Ничего нового", by: "Нічога новага", sentenceBy: "Нічога новага, усё як звычайна." },
+                    { ru: "Рад тебя видеть", by: "Рады цябе бачыць", sentenceBy: "Рады цябе бачыць, сябар!" },
+                    { ru: "Давай встретимся", by: "Давай сустрэнемся", sentenceBy: "Давай сустрэнемся ўвечары." },
+                    { ru: "Пока", by: "Пакуль", sentenceBy: "Пакуль, да сустрэчы!" },
+                    { ru: "Увидимся", by: "Убачымся", sentenceBy: "Убачымся заўтра!" }
+                ]
+            }
         ];
 
         const XP_PER_CORRECT = 12;
         const BELARUSIAN_KEYS = ['ў', 'і', '’'];
 
+        // Простой словарь для перевода слов в предложении (белорусский → русский)
+        const DICT = {
+            "прывітанне": "привет", "як": "как", "справы": "дела", "вялікі": "большой",
+            "дзякуй": "спасибо", "за": "за", "дапамогу": "помощь", "калі": "если",
+            "ласка": "пожалуйста", "сядайце": "садитесь", "да": "до", "пабачэння": "свидания",
+            "сябар": "друг", "добрай": "доброй", "раніцы": "утра", "час": "время",
+            "уставаць": "вставать", "дабранач": "спокойной ночи", "сонца": "солнце",
+            "бывай": "пока", "убачымся": "увидимся", "вітаю": "приветствую",
+            "ў": "в", "нашым": "нашем", "горадзе": "городе", "добры": "добрый",
+            "дзень": "день", "як": "как", "маецеся": "поживаете", "так": "да",
+            "я": "я", "згодны": "согласен", "не": "нет", "добра": "хорошо",
+            "давай": "давай", "сустрэнемся": "встретимся", "дрэнна": "плохо",
+            "сябе": "себя", "адчуваю": "чувствую", "вядома": "конечно",
+            "дапамагу": "помогу", "мабыць": "может быть", "ён": "он",
+            "прыйдзе": "придёт", "прабачце": "извините", "дзе": "где",
+            "знаходзіцца": "находится", "вакзал": "вокзал", "выбачайце": "простите",
+            "спазніўся": "опоздал", "няма": "нет", "што": "что", "заўсёды": "всегда",
+            "рады": "рад", "здароў": "здорово", "брат": "брат", "цябе": "тебя",
+            "завуць": "зовут", "мяне": "меня", "алесь": "Алесь", "прыемна": "приятно",
+            "пазнаёміцца": "познакомиться", "адкуль": "откуда", "ты": "ты",
+            "беларусі": "Беларуси", "мінска": "Минска", "жывеш": "живёшь",
+            "жыву": "живу", "гомелі": "Гомеле", "колькі": "сколько",
+            "табе": "тебе", "гадоў": "лет", "мне": "мне", "дваццаць": "двадцать",
+            "размаўляеш": "говоришь", "па-беларуску": "по-белорусски",
+            "ночы": "ночи", "дарагая": "дорогая", "сустрэчы": "встречи",
+            "заўтра": "завтра", "усяго": "всего", "добрага": "доброго",
+            "вам": "вам", "шчаслівага": "счастливого", "шляху": "пути",
+            "трымайся": "держись", "усё": "всё", "будзе": "будет",
+            "не": "не", "хвалюйся": "волнуйся", "побач": "рядом",
+            "павер": "поверь", "праблем": "проблем", "звяртайся": "обращайся",
+            "маешся": "поживаешь", "а": "а", "таксама": "тоже",
+            "чуваць": "слышно", "нічога": "ничего", "новага": "нового",
+            "звычайна": "обычно", "бачыць": "видеть", "увечары": "вечером",
+            "пакуль": "пока", "убачымся": "увидимся"
+        };
+
         let state = {
             level: 1,
             xp: 0,
             taskIndex: 0,
-            tasks: LEVEL_1,
+            tasks: [],
             currentTask: null,
             currentWord: null,
             answered: false,
@@ -182,16 +268,14 @@
             isRetryingErrors: false
         };
 
-        // === ХРАНЕНИЕ ===
         function saveState() {
-            localStorage.setItem('mova_save_v6', JSON.stringify({ level: state.level, xp: state.xp }));
+            localStorage.setItem('mova_save_v7', JSON.stringify({ level: state.level, xp: state.xp }));
         }
         function loadState() {
-            const saved = localStorage.getItem('mova_save_v6');
+            const saved = localStorage.getItem('mova_save_v7');
             if (saved) { try { const p = JSON.parse(saved); state.level = p.level || 1; state.xp = p.xp || 0; } catch(e){} }
         }
 
-        // === ОЗВУЧКА ===
         function speak(text) {
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
@@ -201,7 +285,6 @@
             }
         }
 
-        // === ЗВУКИ ===
         let audioCtx = null;
         function initAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -262,18 +345,32 @@
             document.getElementById('xpNum').textContent = state.xp;
             const total = state.tasks.length;
             const done = state.taskIndex;
-            const progress = Math.min(100, (done / total) * 100);
+            const progress = total ? Math.min(100, (done / total) * 100) : 0;
             document.getElementById('xpBar').style.width = progress + '%';
         }
 
-        // === ЗАДАНИЯ ===
+        // === ФОРМИРОВАНИЕ ЗАДАНИЙ УРОВНЯ ===
+        function buildTasksForLevel(levelIndex) {
+            const words = LEVELS[levelIndex].words;
+            const tasks = [];
+            // Сначала все слова на узнавание
+            words.forEach((w, i) => {
+                tasks.push({ type: 'choice', wordIndex: i });
+            });
+            // Потом все слова на ввод
+            words.forEach((w, i) => {
+                tasks.push({ type: 'input', wordIndex: i });
+            });
+            return tasks;
+        }
+
         function loadTask() {
             if (state.taskIndex >= state.tasks.length) {
                 finishLevel();
                 return;
             }
             state.currentTask = state.tasks[state.taskIndex];
-            state.currentWord = WORDS[state.currentTask.wordIndex];
+            state.currentWord = LEVELS[state.level - 1].words[state.currentTask.wordIndex];
             state.answered = false;
             renderTask();
         }
@@ -282,45 +379,66 @@
             const task = state.currentTask;
             const word = state.currentWord;
             document.getElementById('feedback').textContent = '';
-            document.getElementById('sentence').style.display = 'none';
+            document.getElementById('sentenceBox').style.display = 'none';
+            document.getElementById('sentenceTranslation').textContent = '';
 
             if (task.type === 'choice') {
                 document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
                 document.getElementById('hint').textContent = 'Выберыце пераклад на беларускую';
-                renderChoiceOptions(word.by, word.distractors);
-            } else if (task.type === 'sentence-choice') {
-                document.getElementById('question').textContent = 'Дапоўніце сказ';
-                document.getElementById('sentence').style.display = 'block';
-                document.getElementById('sentence').textContent = word.sentenceRu;
-                document.getElementById('hint').textContent = 'Выберыце патрэбнае слова';
-                // дистракторы — другие приветствия
-                renderChoiceOptions(word.by, word.distractors);
+                renderChoiceOptions(word, LEVELS[state.level - 1].words);
+                renderSentence(word.sentenceBy);
             } else if (task.type === 'input') {
                 document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
                 document.getElementById('hint').textContent = 'Напішыце пераклад па-беларуску';
                 renderInputArea();
-            } else if (task.type === 'sentence-input') {
-                document.getElementById('question').textContent = 'Дапоўніце сказ';
-                document.getElementById('sentence').style.display = 'block';
-                document.getElementById('sentence').textContent = word.sentenceRu;
-                document.getElementById('hint').textContent = 'Напішыце патрэбнае слова';
-                renderInputArea();
+                renderSentence(word.sentenceBy);
             }
         }
 
-        function renderChoiceOptions(correct, distractors) {
+        // === КЛИКАБЕЛЬНОЕ ПРЕДЛОЖЕНИЕ ===
+        function renderSentence(sentenceBy) {
+            if (!sentenceBy) return;
+            const box = document.getElementById('sentenceBox');
+            const wordsDiv = document.getElementById('sentenceWords');
+            const transDiv = document.getElementById('sentenceTranslation');
+            box.style.display = 'block';
+            transDiv.textContent = '';
+            wordsDiv.innerHTML = '';
+            // Разбиваем на слова, сохраняя знаки препинания
+            const tokens = sentenceBy.match(/[\wа-яёўі’']+|[^\s\w]/gi) || [];
+            tokens.forEach(token => {
+                if (/^[\wа-яёўі’']+$/i.test(token)) {
+                    const chip = document.createElement('span');
+                    chip.className = 'word-chip';
+                    chip.textContent = token;
+                    chip.onclick = () => {
+                        const key = token.toLowerCase().replace(/[’']/g, "'");
+                        const translation = DICT[key] || DICT[key.replace(/'/g, '’')] || '—';
+                        transDiv.textContent = token + ' → ' + translation;
+                        chip.classList.add('revealed');
+                    };
+                    wordsDiv.appendChild(chip);
+                    wordsDiv.appendChild(document.createTextNode(' '));
+                } else {
+                    wordsDiv.appendChild(document.createTextNode(token + ' '));
+                }
+            });
+        }
+
+        function renderChoiceOptions(word, allWords) {
             const optionsDiv = document.getElementById('options');
             const inputArea = document.getElementById('inputArea');
             optionsDiv.style.display = 'flex';
             inputArea.style.display = 'none';
-            const opts = shuffle([correct, ...distractors]).slice(0, 4);
-            if (!opts.includes(correct)) opts[0] = correct;
+            // Дистракторы — другие слова из этого уровня
+            const others = allWords.filter(w => w.by !== word.by).map(w => w.by);
+            const opts = shuffle([word.by, ...shuffle(others).slice(0, 3)]);
             optionsDiv.innerHTML = '';
             opts.forEach(opt => {
                 const btn = document.createElement('button');
                 btn.className = 'option-btn';
                 btn.textContent = opt;
-                btn.onclick = () => handleChoice(btn, opt, correct);
+                btn.onclick = () => handleChoice(btn, opt, word.by);
                 optionsDiv.appendChild(btn);
             });
         }
@@ -348,7 +466,6 @@
             if (state.answered) return;
             state.answered = true;
             document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
-
             if (chosen === correct) {
                 btn.classList.add('correct');
                 document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
@@ -375,7 +492,6 @@
             inp.disabled = true;
             document.getElementById('submitBtn').disabled = true;
             document.getElementById('revealBtn').disabled = true;
-
             const correct = state.currentWord.by;
             if (val.toLowerCase() === correct.toLowerCase()) {
                 document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
@@ -406,9 +522,7 @@
             setTimeout(nextTask, 1500);
         }
 
-        function addXP(amount) {
-            state.xp += amount;
-        }
+        function addXP(amount) { state.xp += amount; }
 
         function nextTask() {
             state.taskIndex++;
@@ -424,14 +538,13 @@
             if (errors >= 1) stars = 2;
             if (errors >= 3) stars = 1;
             document.getElementById('starsDisplay').querySelectorAll('.star').forEach((el, i) => {
-                if (i < stars) el.classList.add('filled');
+                el.classList.toggle('filled', i < stars);
             });
             document.getElementById('levelStats').textContent =
                 'Без памылак: ' + (total - errors) + ' з ' + total + '. Памылак: ' + errors + '.';
             document.getElementById('levelCompleteOverlay').classList.remove('hidden');
 
             if (errors > 0) {
-                // показываем ошибки после экрана завершения, по кнопке "Далей"
                 document.getElementById('nextLevelBtn').onclick = () => {
                     document.getElementById('levelCompleteOverlay').classList.add('hidden');
                     showErrorOverlay();
@@ -439,7 +552,7 @@
             } else {
                 document.getElementById('nextLevelBtn').onclick = () => {
                     document.getElementById('levelCompleteOverlay').classList.add('hidden');
-                    resetLevel();
+                    goToNextLevel();
                 };
             }
             saveState();
@@ -458,13 +571,14 @@
 
         function retryErrors() {
             document.getElementById('errorOverlay').classList.add('hidden');
-            // Формируем новый набор заданий только по ошибочным словам
             const errorWords = state.errorsThisLevel.slice();
             const retryTasks = [];
             errorWords.forEach(w => {
-                const idx = WORDS.findIndex(x => x.ru === w.ru);
-                retryTasks.push({ type: 'sentence-choice', wordIndex: idx });
-                retryTasks.push({ type: 'sentence-input', wordIndex: idx });
+                const idx = LEVELS[state.level - 1].words.findIndex(x => x.ru === w.ru);
+                if (idx >= 0) {
+                    retryTasks.push({ type: 'choice', wordIndex: idx });
+                    retryTasks.push({ type: 'input', wordIndex: idx });
+                }
             });
             state.tasks = retryTasks;
             state.taskIndex = 0;
@@ -473,15 +587,22 @@
             loadTask();
         }
 
-        function resetLevel() {
-            state.tasks = LEVEL_1;
-            state.taskIndex = 0;
-            state.errorsThisLevel = [];
-            state.isRetryingErrors = false;
-            state.level++;
-            document.getElementById('levelNum').textContent = state.level;
-            saveState();
-            loadTask();
+        function goToNextLevel() {
+            if (state.level < LEVELS.length) {
+                state.level++;
+                state.tasks = buildTasksForLevel(state.level - 1);
+                state.taskIndex = 0;
+                state.errorsThisLevel = [];
+                state.isRetryingErrors = false;
+                document.getElementById('levelNum').textContent = state.level;
+                saveState();
+                updateHUD();
+                loadTask();
+            } else {
+                // Все уровни пройдены
+                document.getElementById('levelCompleteOverlay').classList.add('hidden');
+                alert('🎉 Вы прайшлі ўсе ўзроўні блока «Прывітанні»!');
+            }
         }
 
         // === ОБРАБОТЧИКИ ===
@@ -493,7 +614,14 @@
 
         // === СТАРТ ===
         function init() {
-            loadState(); updateHUD(); renderKeyboard(); loadTask();
+            loadState();
+            // Если сохранённый уровень больше доступных — сбрасываем
+            if (state.level > LEVELS.length) state.level = 1;
+            state.tasks = buildTasksForLevel(state.level - 1);
+            state.taskIndex = 0;
+            updateHUD();
+            renderKeyboard();
+            loadTask();
         }
         init();
     </script>
