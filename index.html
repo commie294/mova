@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мова: Игра</title>
+    <title>Мова: Вандроўнік</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -13,39 +13,42 @@
             min-height: 100vh;
             margin: 0;
             padding: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            display: flex; align-items: center; justify-content: center;
         }
         .card {
-            background: white;
-            padding: 30px;
-            border-radius: 20px;
-            max-width: 420px;
-            width: 100%;
+            background: white; padding: 30px; border-radius: 20px;
+            max-width: 480px; width: 100%;
             box-shadow: 0 10px 30px rgba(0,0,0,0.2);
         }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 0.9em; color: #555; }
+        .header { display: flex; justify-content: space-between; font-size: 0.9em; color: #555; margin-bottom: 10px; }
         .xp-bar-bg { background: #e0e0e0; border-radius: 10px; height: 12px; width: 100%; margin: 10px 0 20px; overflow: hidden; }
         .xp-bar-fill { background: #4caf50; height: 100%; width: 0%; transition: width 0.4s ease; border-radius: 10px; }
-        .question { font-size: 1.6em; font-weight: bold; color: #333; margin: 20px 0; }
-        .sub { color: #777; font-size: 0.9em; margin-bottom: 20px; }
-        .options { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        .question { font-size: 1.8em; font-weight: bold; color: #333; margin: 15px 0 5px; }
+        .hint { color: #777; font-size: 0.9em; margin-bottom: 15px; }
+        .options { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; }
         .option-btn {
-            background: #f5f5f5;
-            border: 2px solid #ddd;
-            padding: 15px;
-            font-size: 1.1em;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.15s ease;
+            background: #f5f5f5; border: 2px solid #ddd; padding: 15px;
+            font-size: 1.1em; border-radius: 12px; cursor: pointer; transition: all 0.15s ease;
         }
         .option-btn:hover:not(:disabled) { background: #e8e8ff; border-color: #667eea; }
         .option-btn:disabled { cursor: default; opacity: 0.8; }
         .option-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; }
         .option-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
-        #feedback { margin-top: 20px; font-size: 1.2em; font-weight: bold; min-height: 1.5em; }
-        .footer { margin-top: 20px; font-size: 0.8em; color: #999; }
+        .input-area { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        .input-area input {
+            padding: 15px; font-size: 1.2em; border: 2px solid #ddd; border-radius: 12px; text-align: center;
+        }
+        .input-area input:focus { outline: none; border-color: #667eea; }
+        .btn-row { display: flex; gap: 10px; }
+        .btn { flex: 1; padding: 12px; font-size: 1em; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-secondary { background: #eee; color: #333; }
+        .btn:disabled { opacity: 0.5; cursor: default; }
+        #feedback { margin-top: 15px; font-size: 1.1em; font-weight: bold; min-height: 1.6em; }
+        .speaker-btn {
+            background: none; border: none; font-size: 1.5em; cursor: pointer; vertical-align: middle; margin-left: 5px;
+        }
+        .footer { margin-top: 15px; font-size: 0.8em; color: #999; }
         .level-up { animation: pop 0.5s ease; }
         @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
     </style>
@@ -53,64 +56,68 @@
 <body>
     <div class="card" id="gameCard">
         <div class="header">
-            <span>Уровень <b id="levelNum">1</b></span>
+            <span>Вандроўнік · <b id="levelNum">1</b></span>
             <span>⭐ <b id="xpNum">0</b> XP</span>
         </div>
         <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar"></div></div>
         <div class="question" id="question">Загрузка...</div>
-        <div class="sub">Выберите перевод на белорусский</div>
-        <div class="options" id="options"></div>
+        <div class="hint" id="hint">Выберите перевод</div>
+        <div class="options" id="options" style="display:none;"></div>
+        <div class="input-area" id="inputArea" style="display:none;">
+            <input type="text" id="textInput" placeholder="Напишите по-белорусски..." autocomplete="off">
+            <div class="btn-row">
+                <button class="btn btn-secondary" id="revealBtn">Паказаць адказ</button>
+                <button class="btn btn-primary" id="submitBtn">Праверыць</button>
+            </div>
+        </div>
         <div id="feedback"></div>
-        <div class="footer">Прогресс сохраняется автоматически</div>
+        <div class="footer">Слова гучаць праз браўзер</div>
     </div>
 
     <script>
-        // === ДАННЫЕ ===
+        // === ДАННЫЕ: Категория "Прывітанні" ===
         const WORDS = [
-            { ru: "Спасибо", by: "Дзякуй", distractors: ["Калі ласка", "Прывітанне", "Да пабачэння"] },
-            { ru: "Пожалуйста", by: "Калі ласка", distractors: ["Дзякуй", "Вітаю", "Бывай"] },
             { ru: "Привет", by: "Прывітанне", distractors: ["Дзякуй", "Калі ласка", "Да пабачэння"] },
+            { ru: "Спасибо", by: "Дзякуй", distractors: ["Прывітанне", "Калі ласка", "Бывай"] },
+            { ru: "Пожалуйста", by: "Калі ласка", distractors: ["Дзякуй", "Прывітанне", "Да пабачэння"] },
             { ru: "До свидания", by: "Да пабачэння", distractors: ["Прывітанне", "Дзякуй", "Калі ласка"] },
-            { ru: "Да", by: "Так", distractors: ["Не", "Добра", "Вядома"] },
-            { ru: "Нет", by: "Не", distractors: ["Так", "Дрэнна", "Няма"] },
-            { ru: "Хорошо", by: "Добра", distractors: ["Дрэнна", "Так", "Кепска"] },
-            { ru: "Плохо", by: "Дрэнна", distractors: ["Добра", "Кепска", "Не"] },
-            { ru: "Вода", by: "Вада", distractors: ["Хлеб", "Малако", "Чай"] },
-            { ru: "Хлеб", by: "Хлеб", distractors: ["Вада", "Малако", "Соль"] },
-            { ru: "Молоко", by: "Малако", distractors: ["Вада", "Хлеб", "Чай"] },
-            { ru: "Чай", by: "Чай", distractors: ["Кава", "Вада", "Малако"] }
+            { ru: "Доброе утро", by: "Добрай раніцы", distractors: ["Дабранач", "Дзякуй", "Прывітанне"] },
+            { ru: "Спокойной ночи", by: "Дабранач", distractors: ["Добрай раніцы", "Бывай", "Калі ласка"] }
         ];
 
-        const XP_PER_LEVEL = 100; // сколько XP нужно на уровень
-        const XP_PER_CORRECT = 10;
+        const XP_PER_LEVEL = 100;
+        const XP_PER_CORRECT = 12;
+        const TASK_TYPES = ['choice', 'input']; // типы заданий
 
-        // === СОСТОЯНИЕ ===
         let state = {
             level: 1,
             xp: 0,
             currentWord: null,
+            currentType: 'choice',
             answered: false
         };
 
         // === ХРАНЕНИЕ ===
-        function saveState() {
-            localStorage.setItem('mova_save', JSON.stringify({ level: state.level, xp: state.xp }));
-        }
+        function saveState() { localStorage.setItem('mova_save_v3', JSON.stringify({ level: state.level, xp: state.xp })); }
         function loadState() {
-            const saved = localStorage.getItem('mova_save');
-            if (saved) {
-                try {
-                    const parsed = JSON.parse(saved);
-                    state.level = parsed.level || 1;
-                    state.xp = parsed.xp || 0;
-                } catch(e) { /* игнорируем битые данные */ }
+            const saved = localStorage.getItem('mova_save_v3');
+            if (saved) { try { const p = JSON.parse(saved); state.level = p.level || 1; state.xp = p.xp || 0; } catch(e){} }
+        }
+
+        // === ОЗВУЧКА ===
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'be-BY';
+                u.rate = 0.85;
+                u.pitch = 1;
+                window.speechSynthesis.speak(u);
             }
         }
 
         // === ИГРОВАЯ ЛОГИКА ===
-        function shuffle(arr) {
-            return arr.slice().sort(() => Math.random() - 0.5);
-        }
+        function shuffle(arr) { return arr.slice().sort(() => Math.random() - 0.5); }
 
         function updateHUD() {
             document.getElementById('levelNum').textContent = state.level;
@@ -119,73 +126,128 @@
             document.getElementById('xpBar').style.width = progress + '%';
         }
 
-        function pickWord() {
-            // Чтобы слова не повторялись подряд, можно хранить последний индекс
+        function pickTask() {
             const idx = Math.floor(Math.random() * WORDS.length);
             state.currentWord = WORDS[idx];
+            // случайно выбираем тип задания
+            state.currentType = TASK_TYPES[Math.floor(Math.random() * TASK_TYPES.length)];
             state.answered = false;
         }
 
-        function renderQuestion() {
+        function renderTask() {
             const word = state.currentWord;
-            document.getElementById('question').textContent = word.ru;
+            const type = state.currentType;
             document.getElementById('feedback').textContent = '';
-            const opts = shuffle([word.by, ...word.distractors]).slice(0, 4);
-            // на всякий случай убедимся, что правильный ответ есть
-            if (!opts.includes(word.by)) opts[0] = word.by;
-            const container = document.getElementById('options');
-            container.innerHTML = '';
-            opts.forEach(opt => {
-                const btn = document.createElement('button');
-                btn.className = 'option-btn';
-                btn.textContent = opt;
-                btn.onclick = () => handleAnswer(btn, opt, word.by);
-                container.appendChild(btn);
-            });
+            document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
+            
+            const optionsDiv = document.getElementById('options');
+            const inputArea = document.getElementById('inputArea');
+            
+            if (type === 'choice') {
+                document.getElementById('hint').textContent = 'Выберите перевод на белорусский';
+                optionsDiv.style.display = 'flex';
+                inputArea.style.display = 'none';
+                const opts = shuffle([word.by, ...word.distractors]).slice(0, 4);
+                if (!opts.includes(word.by)) opts[0] = word.by;
+                optionsDiv.innerHTML = '';
+                opts.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.textContent = opt;
+                    btn.onclick = () => handleChoice(btn, opt, word.by);
+                    optionsDiv.appendChild(btn);
+                });
+            } else {
+                document.getElementById('hint').textContent = 'Напишите перевод на белорусском';
+                optionsDiv.style.display = 'none';
+                inputArea.style.display = 'flex';
+                const inp = document.getElementById('textInput');
+                inp.value = '';
+                inp.disabled = false;
+                document.getElementById('submitBtn').disabled = false;
+                document.getElementById('revealBtn').disabled = false;
+                inp.focus();
+            }
         }
 
-        function handleAnswer(btn, chosen, correct) {
+        function handleChoice(btn, chosen, correct) {
             if (state.answered) return;
             state.answered = true;
-            const allBtns = document.querySelectorAll('.option-btn');
-            allBtns.forEach(b => b.disabled = true);
-
+            const all = document.querySelectorAll('.option-btn');
+            all.forEach(b => b.disabled = true);
+            
             if (chosen === correct) {
                 btn.classList.add('correct');
                 document.getElementById('feedback').textContent = '✅ Правильно! +' + XP_PER_CORRECT + ' XP';
                 document.getElementById('feedback').style.color = '#28a745';
-                state.xp += XP_PER_CORRECT;
-                // проверка на уровень
-                const newLevel = Math.floor(state.xp / XP_PER_LEVEL) + 1;
-                if (newLevel > state.level) {
-                    state.level = newLevel;
-                    document.getElementById('gameCard').classList.add('level-up');
-                    setTimeout(() => document.getElementById('gameCard').classList.remove('level-up'), 600);
-                }
+                addXP(XP_PER_CORRECT);
             } else {
                 btn.classList.add('wrong');
                 document.getElementById('feedback').textContent = '❌ Неверно. Правильно: ' + correct;
                 document.getElementById('feedback').style.color = '#dc3545';
-                allBtns.forEach(b => { if (b.textContent === correct) b.classList.add('correct'); });
+                all.forEach(b => { if (b.textContent === correct) b.classList.add('correct'); });
             }
-
-            saveState();
-            updateHUD();
-
-            setTimeout(() => {
-                pickWord();
-                renderQuestion();
-            }, 1400);
+            saveState(); updateHUD();
+            setTimeout(() => { pickTask(); renderTask(); }, 1500);
         }
+
+        function handleInputSubmit() {
+            if (state.answered) return;
+            const inp = document.getElementById('textInput');
+            const val = inp.value.trim();
+            if (!val) return;
+            state.answered = true;
+            inp.disabled = true;
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('revealBtn').disabled = true;
+            
+            const correct = state.currentWord.by;
+            if (val.toLowerCase() === correct.toLowerCase()) {
+                document.getElementById('feedback').textContent = '✅ Правильно! +' + XP_PER_CORRECT + ' XP';
+                document.getElementById('feedback').style.color = '#28a745';
+                addXP(XP_PER_CORRECT);
+            } else {
+                document.getElementById('feedback').textContent = '❌ Неверно. Правильно: ' + correct;
+                document.getElementById('feedback').style.color = '#dc3545';
+            }
+            saveState(); updateHUD();
+            setTimeout(() => { pickTask(); renderTask(); }, 1500);
+        }
+
+        function revealAnswer() {
+            if (state.answered) return;
+            state.answered = true;
+            document.getElementById('textInput').value = state.currentWord.by;
+            document.getElementById('textInput').disabled = true;
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('revealBtn').disabled = true;
+            document.getElementById('feedback').textContent = 'Адказ: ' + state.currentWord.by;
+            document.getElementById('feedback').style.color = '#888';
+            saveState();
+            setTimeout(() => { pickTask(); renderTask(); }, 1500);
+        }
+
+        function addXP(amount) {
+            state.xp += amount;
+            const newLevel = Math.floor(state.xp / XP_PER_LEVEL) + 1;
+            if (newLevel > state.level) {
+                state.level = newLevel;
+                document.getElementById('gameCard').classList.add('level-up');
+                setTimeout(() => document.getElementById('gameCard').classList.remove('level-up'), 600);
+            }
+        }
+
+        // === ОБРАБОТЧИКИ ===
+        document.getElementById('submitBtn').onclick = handleInputSubmit;
+        document.getElementById('revealBtn').onclick = revealAnswer;
+        document.getElementById('textInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleInputSubmit();
+        });
 
         // === СТАРТ ===
         function init() {
-            loadState();
-            updateHUD();
-            pickWord();
-            renderQuestion();
+            loadState(); updateHUD(); pickTask(); renderTask();
         }
-
         init();
     </script>
 </body>
