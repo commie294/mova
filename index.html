@@ -58,16 +58,14 @@
         .speaker-btn { background: none; border: none; font-size: 1.5em; cursor: pointer; vertical-align: middle; margin-left: 5px; }
         .footer { margin-top: 15px; font-size: 0.8em; color: #999; }
 
-        /* Экранная клавиатура */
-        .keyboard { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+        .keyboard { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
         .key {
-            padding: 10px 16px; font-size: 1.2em; background: #f0f0f0; border: 1px solid #ccc;
-            border-radius: 10px; cursor: pointer; user-select: none;
+            padding: 8px 12px; font-size: 1.1em; background: #f0f0f0; border: 1px solid #ccc;
+            border-radius: 8px; cursor: pointer; user-select: none;
         }
         .key:hover { background: #e0e0ff; }
         .key-special { background: #ffe0e0; }
 
-        /* Экран ошибок в конце уровня */
         .overlay {
             position: fixed; inset: 0; background: rgba(0,0,0,0.6);
             display: flex; align-items: center; justify-content: center; z-index: 10;
@@ -97,10 +95,10 @@
         </div>
         <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar"></div></div>
         <div class="question" id="question">Загрузка...</div>
-        <div class="hint" id="hint">Выберите перевод</div>
+        <div class="hint" id="hint">Выберыце пераклад</div>
         <div class="options" id="options" style="display:none;"></div>
         <div class="input-area" id="inputArea" style="display:none;">
-            <input type="text" id="textInput" placeholder="Напишите по-белорусски..." autocomplete="off">
+            <input type="text" id="textInput" placeholder="Напішыце па-беларуску..." autocomplete="off">
             <div class="keyboard" id="keyboard"></div>
             <div class="btn-row">
                 <button class="btn btn-secondary" id="revealBtn">Паказаць адказ</button>
@@ -108,10 +106,9 @@
             </div>
         </div>
         <div id="feedback"></div>
-        <div class="footer">Слова гучаць праз браўзер</div>
+        <div class="footer">Словы гучаць праз браўзер</div>
     </div>
 
-    <!-- Экран с ошибками -->
     <div class="overlay hidden" id="errorOverlay">
         <div class="overlay-card">
             <h2>😕 Ёсць памылкі</h2>
@@ -124,7 +121,6 @@
     <div class="level-up-banner" id="levelUpBanner">🎉 Новы ўзровень!</div>
 
     <script>
-        // === ДАННЫЕ ===
         const WORDS = [
             { ru: "Привет", by: "Прывітанне", distractors: ["Дзякуй", "Калі ласка", "Да пабачэння"] },
             { ru: "Спасибо", by: "Дзякуй", distractors: ["Прывітанне", "Калі ласка", "Бывай"] },
@@ -146,18 +142,14 @@
             isRetryingErrors: false
         };
 
-        // === ХРАНЕНИЕ ===
         function saveState() {
-            localStorage.setItem('mova_save_v4', JSON.stringify({
-                level: state.level, xp: state.xp
-            }));
+            localStorage.setItem('mova_save_v5', JSON.stringify({ level: state.level, xp: state.xp }));
         }
         function loadState() {
-            const saved = localStorage.getItem('mova_save_v4');
+            const saved = localStorage.getItem('mova_save_v5');
             if (saved) { try { const p = JSON.parse(saved); state.level = p.level || 1; state.xp = p.xp || 0; } catch(e){} }
         }
 
-        // === ОЗВУЧКА ===
         function speak(text) {
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
@@ -167,7 +159,6 @@
             }
         }
 
-        // === ЗВУКОВЫЕ ЭФФЕКТЫ ===
         let audioCtx = null;
         function initAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -197,14 +188,12 @@
             o.start(); o.stop(audioCtx.currentTime + 0.35);
         }
 
-        // === АНИМАЦИИ ===
         function animateCard(type) {
             const card = document.getElementById('gameCard');
             card.classList.add(type);
             setTimeout(() => card.classList.remove(type), 400);
         }
 
-        // === КЛАВИАТУРА ===
         function renderKeyboard() {
             const kb = document.getElementById('keyboard');
             kb.innerHTML = '';
@@ -223,7 +212,6 @@
             });
         }
 
-        // === ИГРОВАЯ ЛОГИКА ===
         function shuffle(arr) { return arr.slice().sort(() => Math.random() - 0.5); }
 
         function updateHUD() {
@@ -255,7 +243,7 @@
             const inputArea = document.getElementById('inputArea');
             
             if (type === 'choice') {
-                document.getElementById('hint').textContent = 'Выберите перевод на белорусский';
+                document.getElementById('hint').textContent = 'Выберыце пераклад на беларускую';
                 optionsDiv.style.display = 'flex';
                 inputArea.style.display = 'none';
                 const opts = shuffle([word.by, ...word.distractors]).slice(0, 4);
@@ -269,7 +257,7 @@
                     optionsDiv.appendChild(btn);
                 });
             } else {
-                document.getElementById('hint').textContent = 'Напишите перевод на белорусском';
+                document.getElementById('hint').textContent = 'Напішыце пераклад па-беларуску';
                 optionsDiv.style.display = 'none';
                 inputArea.style.display = 'flex';
                 const inp = document.getElementById('textInput');
@@ -294,13 +282,13 @@
             
             if (chosen === correct) {
                 btn.classList.add('correct');
-                document.getElementById('feedback').textContent = '✅ Правильно! +' + XP_PER_CORRECT + ' XP';
+                document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
                 document.getElementById('feedback').style.color = '#28a745';
                 playCorrectSound(); animateCard('bounce');
                 addXP(XP_PER_CORRECT);
             } else {
                 btn.classList.add('wrong');
-                document.getElementById('feedback').textContent = '❌ Неверно. Правильно: ' + correct;
+                document.getElementById('feedback').textContent = '❌ Няправільна. Правільны адказ: ' + correct;
                 document.getElementById('feedback').style.color = '#dc3545';
                 playWrongSound(); animateCard('shake');
                 registerError(state.currentWord);
@@ -321,12 +309,12 @@
             
             const correct = state.currentWord.by;
             if (val.toLowerCase() === correct.toLowerCase()) {
-                document.getElementById('feedback').textContent = '✅ Правильно! +' + XP_PER_CORRECT + ' XP';
+                document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
                 document.getElementById('feedback').style.color = '#28a745';
                 playCorrectSound(); animateCard('bounce');
                 addXP(XP_PER_CORRECT);
             } else {
-                document.getElementById('feedback').textContent = '❌ Неверно. Правильно: ' + correct;
+                document.getElementById('feedback').textContent = '❌ Няправільна. Правільны адказ: ' + correct;
                 document.getElementById('feedback').style.color = '#dc3545';
                 playWrongSound(); animateCard('shake');
                 registerError(state.currentWord);
@@ -390,7 +378,6 @@
             pickTask(); renderTask();
         }
 
-        // === ОБРАБОТЧИКИ ===
         document.getElementById('submitBtn').onclick = handleInputSubmit;
         document.getElementById('revealBtn').onclick = revealAnswer;
         document.getElementById('textInput').addEventListener('keydown', (e) => {
@@ -398,7 +385,6 @@
         });
         document.getElementById('retryErrorsBtn').onclick = retryErrors;
 
-        // === СТАРТ ===
         function init() {
             loadState(); updateHUD(); renderKeyboard(); pickTask(); renderTask();
         }
