@@ -90,31 +90,10 @@
         .stars { font-size: 2.5em; margin: 10px 0; }
         .stars .star { color: #ddd; }
         .stars .star.filled { color: #ffc107; }
-
-        .character-avatar { font-size: 4em; margin-bottom: 10px; }
-        .dialogue-box {
-            background: #f0f4ff; border-radius: 15px; padding: 20px; margin: 15px 0;
-            position: relative; border: 2px solid #d0dfff;
-        }
-        .dialogue-text { font-size: 1.2em; color: #333; font-weight: bold; }
-        .dialogue-hint { font-size: 0.9em; color: #666; margin-top: 5px; font-style: italic; }
     </style>
 </head>
 <body>
-    <!-- ЭКРАН ДИАЛОГА -->
-    <div class="card" id="dialogueCard" style="display:none;">
-        <div class="character-avatar">🧑‍🌾</div>
-        <h2>Алесь</h2>
-        <div class="dialogue-box">
-            <div class="dialogue-text" id="dialogueText">...</div>
-            <div class="dialogue-hint" id="dialogueHint">...</div>
-        </div>
-        <div class="options" id="dialogueOptions" style="display:flex;"></div>
-        <div id="dialogueFeedback" style="margin-top:15px; font-weight:bold;"></div>
-    </div>
-
-    <!-- ОСНОВНОЙ ЭКРАН ИГРЫ -->
-    <div class="card" id="gameCard" style="display:none;">
+    <div class="card" id="gameCard">
         <div class="header">
             <span>Вандроўнік · <b id="levelNum">1</b></span>
             <span>⭐ <b id="xpNum">0</b> XP</span>
@@ -139,7 +118,6 @@
         <div class="footer" id="footerInfo">Словы гучаць праз браўзер</div>
     </div>
 
-    <!-- Экран завершения уровня -->
     <div class="overlay hidden" id="levelCompleteOverlay">
         <div class="overlay-card">
             <h2>🎉 Узровень пройдзены!</h2>
@@ -151,7 +129,6 @@
         </div>
     </div>
 
-    <!-- Экран ошибок -->
     <div class="overlay hidden" id="errorOverlay">
         <div class="overlay-card">
             <h2>😕 Ёсць памылкі</h2>
@@ -255,38 +232,16 @@
             "пакуль":"пока"
         };
 
-        function normalizeAnswer(text) {
-            return text
-                .toLowerCase()
-                .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?«»"']/g, '')
-                .replace(/\s+/g, ' ')
-                .trim();
-        }
-
         let state = {
             level: 1, xp: 0, taskIndex: 0, tasks: [],
             currentWord: null, answered: false,
-            errorsThisLevel: [], isRetryingErrors: false,
-            hasMetAles: false, level3DialogueDone: false
+            errorsThisLevel: [], isRetryingErrors: false
         };
 
-        function saveState() {
-            localStorage.setItem('mova_save_v9', JSON.stringify({
-                level: state.level, xp: state.xp,
-                hasMetAles: state.hasMetAles, level3DialogueDone: state.level3DialogueDone
-            }));
-        }
+        function saveState() { localStorage.setItem('mova_save_v8', JSON.stringify({ level: state.level, xp: state.xp })); }
         function loadState() {
-            const saved = localStorage.getItem('mova_save_v9');
-            if (saved) {
-                try {
-                    const p = JSON.parse(saved);
-                    state.level = p.level || 1;
-                    state.xp = p.xp || 0;
-                    state.hasMetAles = p.hasMetAles || false;
-                    state.level3DialogueDone = p.level3DialogueDone || false;
-                } catch(e){}
-            }
+            const saved = localStorage.getItem('mova_save_v8');
+            if (saved) { try { const p = JSON.parse(saved); state.level = p.level || 1; state.xp = p.xp || 0; } catch(e){} }
         }
 
         function speak(text) {
@@ -299,14 +254,11 @@
         }
 
         let audioCtx = null;
-        function initAudio() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
         function playCorrectSound() {
             initAudio();
             const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
-            o.connect(g); g.connect(audioCtx.destination);
-            o.type = 'sine';
+            o.connect(g); g.connect(audioCtx.destination); o.type = 'sine';
             o.frequency.setValueAtTime(660, audioCtx.currentTime);
             o.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1);
             g.gain.setValueAtTime(0.15, audioCtx.currentTime);
@@ -316,8 +268,7 @@
         function playWrongSound() {
             initAudio();
             const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
-            o.connect(g); g.connect(audioCtx.destination);
-            o.type = 'square';
+            o.connect(g); g.connect(audioCtx.destination); o.type = 'square';
             o.frequency.setValueAtTime(220, audioCtx.currentTime);
             o.frequency.setValueAtTime(150, audioCtx.currentTime + 0.15);
             g.gain.setValueAtTime(0.1, audioCtx.currentTime);
@@ -327,7 +278,6 @@
 
         function animateCard(type) {
             const card = document.getElementById('gameCard');
-            if (!card) return;
             card.classList.add(type);
             setTimeout(() => card.classList.remove(type), 400);
         }
@@ -363,82 +313,6 @@
                 'Заданне ' + Math.min(done + 1, total) + ' з ' + total + ' · Словы гучаць праз браўзер';
         }
 
-        // === ДИАЛОГИ ===
-        const dialogueSequences = {
-            start: [
-                { npcText: "Прывітанне! Мяне завуць Алесь. Рады бачыць цябе!", npcHint: "(Привет! Меня зовут Алесь. Рад тебя видеть!)", options: [{ text: "Прывітанне!", correct: true }, { text: "Да пабачэння", correct: false }] },
-                { npcText: "Давай вывучым беларускую мову разам? Я табе дапамагу!", npcHint: "(Давай выучим белорусский язык вместе? Я тебе помогу!)", options: [{ text: "Так, давай!", correct: true }, { text: "Не, дзякуй", correct: false }] }
-            ],
-            level3: [
-                { npcText: "Ты ўжо ведаеш, як знаёміцца. Давай паспрабуем?", npcHint: "(Ты уже знаешь, как знакомиться. Давай попробуем?)", options: [{ text: "Так, вядома!", correct: true }, { text: "Бывай", correct: false }] },
-                { npcText: "Як цябе завуць?", npcHint: "(Как тебя зовут?)", options: [{ text: "Мяне завуць...", correct: true }, { text: "Колькі табе гадоў?", correct: false }] },
-                { npcText: "Прыемна пазнаёміцца! Адкуль ты?", npcHint: "(Приятно познакомиться! Откуда ты?)", options: [{ text: "Я з Беларусі", correct: true }, { text: "Дзе ты жывеш?", correct: false }] },
-                { npcText: "Выдатна! Ты вельмі хутка вучышся. Працягваем!", npcHint: "(Отлично! Ты очень быстро учишься. Продолжаем!)", options: [{ text: "Дзякуй!", correct: true }] }
-            ],
-            praise: [
-                { npcText: "Выдатная праца! Ты робіш поспехі. Гатовы да новага ўзроўню?", npcHint: "(Отличная работа! Ты делаешь успехи. Готов к новому уровню?)", options: [{ text: "Так, давай!", correct: true }] }
-            ]
-        };
-
-        let currentDialogueQueue = [];
-        let onDialogueComplete = null;
-
-        function playDialogue(sequenceKey, callback) {
-            currentDialogueQueue = [...dialogueSequences[sequenceKey]];
-            onDialogueComplete = callback;
-            document.getElementById('gameCard').style.display = 'none';
-            document.getElementById('dialogueCard').style.display = 'block';
-            showNextDialogueStep();
-        }
-
-        function showNextDialogueStep() {
-            if (currentDialogueQueue.length === 0) {
-                document.getElementById('dialogueCard').style.display = 'none';
-                if (onDialogueComplete) onDialogueComplete();
-                return;
-            }
-            const step = currentDialogueQueue.shift();
-            document.getElementById('dialogueText').textContent = step.npcText;
-            document.getElementById('dialogueHint').textContent = step.npcHint;
-            document.getElementById('dialogueFeedback').textContent = '';
-            
-            const optionsDiv = document.getElementById('dialogueOptions');
-            optionsDiv.innerHTML = '';
-            optionsDiv.style.display = 'flex';
-
-            shuffle(step.options).forEach(opt => {
-                const btn = document.createElement('button');
-                btn.className = 'option-btn';
-                btn.textContent = opt.text;
-                btn.onclick = () => handleDialogueAnswer(btn, opt.correct, step.options.find(o => o.correct).text);
-                optionsDiv.appendChild(btn);
-            });
-        }
-
-        function handleDialogueAnswer(btn, isCorrect, correctText) {
-            document.querySelectorAll('#dialogueOptions .option-btn').forEach(b => b.disabled = true);
-            const feedbackDiv = document.getElementById('dialogueFeedback');
-            if (isCorrect) {
-                btn.classList.add('correct');
-                feedbackDiv.textContent = "✅ Добра!";
-                feedbackDiv.style.color = '#28a745';
-                playCorrectSound();
-                setTimeout(showNextDialogueStep, 1000);
-            } else {
-                btn.classList.add('wrong');
-                feedbackDiv.textContent = "❌ Не зусім. Правільны адказ: " + correctText;
-                feedbackDiv.style.color = '#dc3545';
-                playWrongSound();
-                setTimeout(() => {
-                    document.querySelectorAll('#dialogueOptions .option-btn').forEach(b => {
-                        b.disabled = false; b.classList.remove('wrong');
-                    });
-                    feedbackDiv.textContent = '';
-                }, 1500);
-            }
-        }
-
-        // === ИГРА ===
         function buildTasksForLevel(levelIndex) {
             const words = LEVELS[levelIndex].words;
             const tasks = [];
@@ -448,10 +322,7 @@
         }
 
         function loadTask() {
-            if (state.taskIndex >= state.tasks.length) {
-                finishLevel();
-                return;
-            }
+            if (state.taskIndex >= state.tasks.length) { finishLevel(); return; }
             const task = state.tasks[state.taskIndex];
             state.currentWord = LEVELS[state.level - 1].words[task.wordIndex];
             state.answered = false;
@@ -468,11 +339,13 @@
                 document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
                 document.getElementById('hint').textContent = 'Выберыце пераклад на беларускую';
                 renderChoiceOptions(word, LEVELS[state.level - 1].words);
+                // В режиме выбора показываем предложение как подсказку
                 renderSentence(word.sentenceBy);
             } else {
                 document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
                 document.getElementById('hint').textContent = 'Напішыце пераклад па-беларуску';
                 renderInputArea();
+                // В режиме ввода НЕ показываем предложение (чтобы не читерить)
             }
         }
 
@@ -534,14 +407,26 @@
         }
 
         function registerError(word) {
-            if (!state.errorsThisLevel.find(w => w.ru === word.ru)) state.errorsThisLevel.push(word);
+            if (!state.errorsThisLevel.find(w => w.ru === word.ru)) {
+                state.errorsThisLevel.push(word);
+            }
+        }
+
+        // === НОРМАЛИЗАЦИЯ ОТВЕТА ===
+        function normalize(str) {
+            return str
+                .toLowerCase()
+                .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?«»"']/g, '') // убираем пунктуацию
+                .replace(/[’']/g, '') // убираем апострофы (ў, і оставляем)
+                .replace(/\s+/g, ' ') // сжимаем пробелы
+                .trim();
         }
 
         function handleChoice(btn, chosen, correct) {
             if (state.answered) return;
             state.answered = true;
             document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
-            if (chosen === correct) {
+            if (normalize(chosen) === normalize(correct)) {
                 btn.classList.add('correct');
                 document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
                 document.getElementById('feedback').style.color = '#28a745';
@@ -567,9 +452,9 @@
             inp.disabled = true;
             document.getElementById('submitBtn').disabled = true;
             document.getElementById('revealBtn').disabled = true;
-            
             const correct = state.currentWord.by;
-            if (normalizeAnswer(val) === normalizeAnswer(correct)) {
+            // Сравниваем нормализованные строки
+            if (normalize(val) === normalize(correct)) {
                 document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
                 document.getElementById('feedback').style.color = '#28a745';
                 playCorrectSound(); animateCard('bounce');
@@ -628,16 +513,7 @@
                 btn.textContent = 'Далей';
                 btn.onclick = () => {
                     document.getElementById('levelCompleteOverlay').classList.add('hidden');
-                    // Если это 3-й уровень и диалог еще не пройден, запускаем диалог
-                    if (state.level === 3 && !state.level3DialogueDone) {
-                        playDialogue('level3', () => {
-                            state.level3DialogueDone = true;
-                            saveState();
-                            goToNextLevel();
-                        });
-                    } else {
-                        playDialogue('praise', () => goToNextLevel());
-                    }
+                    goToNextLevel();
                 };
             }
             saveState();
@@ -684,22 +560,11 @@
                 document.getElementById('levelNum').textContent = state.level;
                 saveState();
                 updateHUD();
-                document.getElementById('gameCard').style.display = 'block';
                 loadTask();
             } else {
                 document.getElementById('levelCompleteOverlay').classList.add('hidden');
                 alert('🎉 Вы прайшлі ўсе ўзроўні блока «Прывітанні»!');
             }
-        }
-
-        function initGame() {
-            state.tasks = buildTasksForLevel(state.level - 1);
-            state.taskIndex = 0;
-            state.errorsThisLevel = [];
-            updateHUD();
-            renderKeyboard();
-            document.getElementById('gameCard').style.display = 'block';
-            loadTask();
         }
 
         document.getElementById('submitBtn').onclick = handleInputSubmit;
@@ -709,21 +574,17 @@
         });
         document.getElementById('retryErrorsBtn').onclick = retryErrors;
 
-        function start() {
+        function init() {
             loadState();
             if (state.level > LEVELS.length) state.level = 1;
-            
-            if (!state.hasMetAles) {
-                playDialogue('start', () => {
-                    state.hasMetAles = true;
-                    saveState();
-                    initGame();
-                });
-            } else {
-                initGame();
-            }
+            state.tasks = buildTasksForLevel(state.level - 1);
+            state.taskIndex = 0;
+            state.errorsThisLevel = [];
+            updateHUD();
+            renderKeyboard();
+            loadTask();
         }
-        start();
+        init();
     </script>
 </body>
 </html>
