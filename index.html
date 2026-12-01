@@ -66,14 +66,26 @@
         .key:hover { background: #e0e0ff; }
         .key-special { background: #ffe0e0; }
 
-        .sentence-box { margin: 12px 0; padding: 12px; background: #f8f9ff; border-radius: 12px; font-size: 1.1em; }
+        /* Блок диалога */
+        .dialogue-box {
+            background: #f0f4ff; border-radius: 15px; padding: 15px; margin: 15px 0;
+            text-align: left; font-size: 1.1em; border: 2px solid #d0dfff;
+        }
+        .dialogue-speaker { font-size: 0.8em; color: #667eea; font-weight: bold; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        .dialogue-text { line-height: 1.6; color: #333; }
         .word-chip {
+            display: inline-block; padding: 2px 4px; margin: 0 1px; border-radius: 4px;
+            cursor: pointer; transition: background 0.15s; border-bottom: 1px dashed #667eea;
+        }
+        .word-chip:hover { background: #d0dfff; }
+        .word-chip.revealed { background: #ffeaa7; border-color: #fdcb6e; }
+        .sentence-translation { font-size: 0.85em; color: #666; margin-top: 8px; min-height: 1.2em; font-style: italic; }
+
+        .sentence-box { margin: 12px 0; padding: 12px; background: #f8f9ff; border-radius: 12px; font-size: 1.1em; }
+        .word-chip-old {
             display: inline-block; padding: 3px 6px; margin: 2px; border-radius: 6px;
             cursor: pointer; transition: background 0.15s; border: 1px dashed transparent;
         }
-        .word-chip:hover { background: #e0e0ff; border-color: #667eea; }
-        .word-chip.revealed { background: #ffeaa7; border-color: #fdcb6e; }
-        .sentence-translation { font-size: 0.9em; color: #888; margin-top: 6px; min-height: 1.2em; }
 
         .overlay {
             position: fixed; inset: 0; background: rgba(0,0,0,0.6);
@@ -101,10 +113,20 @@
         <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar"></div></div>
         <div class="question" id="question">Загрузка...</div>
         <div class="hint" id="hint">Выберыце пераклад</div>
+
+        <!-- Диалоговое окно -->
+        <div class="dialogue-box" id="dialogueBox" style="display:none;">
+            <div class="dialogue-speaker">Суразмоўца</div>
+            <div class="dialogue-text" id="dialogueText"></div>
+            <div class="sentence-translation" id="dialogueTranslation"></div>
+        </div>
+
+        <!-- Обычное предложение для слов -->
         <div class="sentence-box" id="sentenceBox" style="display:none;">
             <div id="sentenceWords"></div>
             <div class="sentence-translation" id="sentenceTranslation"></div>
         </div>
+
         <div class="options" id="options" style="display:none;"></div>
         <div class="input-area" id="inputArea" style="display:none;">
             <input type="text" id="textInput" placeholder="Напішыце па-беларуску..." autocomplete="off">
@@ -139,73 +161,98 @@
     </div>
 
     <script>
-        // === СЛОВАРЬ ===
+        // === СЛОВАРЬ И УРОВНИ ===
+        // Для обычных уровней: массив words
+        // Для диалогового: isDialogue: true и массив steps
         const LEVELS = [
-            { words: [
-                { ru: "Привет", by: "Прывітанне", sentenceBy: "Прывітанне! Як справы?" },
-                { ru: "Спасибо", by: "Дзякуй", sentenceBy: "Вялікі дзякуй за дапамогу." },
-                { ru: "Пожалуйста", by: "Калі ласка", sentenceBy: "Калі ласка, сядайце." },
-                { ru: "До свидания", by: "Да пабачэння", sentenceBy: "Да пабачэння, сябар!" },
-                { ru: "Доброе утро", by: "Добрай раніцы", sentenceBy: "Добрай раніцы! Час уставаць." },
-                { ru: "Спокойной ночи", by: "Дабранач", sentenceBy: "Дабранач, сонца!" },
-                { ru: "Пока", by: "Бывай", sentenceBy: "Бывай, убачымся!" },
-                { ru: "Приветствую", by: "Вітаю", sentenceBy: "Вітаю ў нашым горадзе!" },
-                { ru: "Добрый день", by: "Добры дзень", sentenceBy: "Добры дзень, як маецеся?" },
-                { ru: "Как дела?", by: "Як справы?", sentenceBy: "Прывітанне! Як справы?" }
-            ]},
-            { words: [
-                { ru: "Да", by: "Так", sentenceBy: "Так, я згодны." },
-                { ru: "Нет", by: "Не", sentenceBy: "Не, дзякуй." },
-                { ru: "Хорошо", by: "Добра", sentenceBy: "Добра, давай сустрэнемся." },
-                { ru: "Плохо", by: "Дрэнна", sentenceBy: "Дрэнна сябе адчуваю." },
-                { ru: "Конечно", by: "Вядома", sentenceBy: "Вядома, я дапамагу." },
-                { ru: "Может быть", by: "Мабыць", sentenceBy: "Мабыць, ён прыйдзе." },
-                { ru: "Извините", by: "Прабачце", sentenceBy: "Прабачце, дзе знаходзіцца вакзал?" },
-                { ru: "Простите", by: "Выбачайце", sentenceBy: "Выбачайце, я спазніўся." },
-                { ru: "Не за что", by: "Няма за што", sentenceBy: "Няма за што, заўсёды рады." },
-                { ru: "Здорово", by: "Здароў", sentenceBy: "Здароў, брат!" }
-            ]},
-            { words: [
-                { ru: "Как тебя зовут?", by: "Як цябе завуць?", sentenceBy: "Прывітанне! Як цябе завуць?" },
-                { ru: "Меня зовут…", by: "Мяне завуць…", sentenceBy: "Мяне завуць Алесь." },
-                { ru: "Приятно познакомиться", by: "Прыемна пазнаёміцца", sentenceBy: "Прыемна пазнаёміцца!" },
-                { ru: "Откуда ты?", by: "Адкуль ты?", sentenceBy: "Адкуль ты, сябар?" },
-                { ru: "Я из Беларуси", by: "Я з Беларусі", sentenceBy: "Я з Беларусі, з Мінска." },
-                { ru: "Где ты живешь?", by: "Дзе ты жывеш?", sentenceBy: "Дзе ты жывеш?" },
-                { ru: "Я живу в…", by: "Я жыву ў…", sentenceBy: "Я жыву ў Гомелі." },
-                { ru: "Сколько тебе лет?", by: "Колькі табе гадоў?", sentenceBy: "Колькі табе гадоў?" },
-                { ru: "Мне … лет", by: "Мне … гадоў", sentenceBy: "Мне дваццаць гадоў." },
-                { ru: "Ты говоришь по-белорусски?", by: "Ты размаўляеш па-беларуску?", sentenceBy: "Ты размаўляеш па-беларуску?" }
-            ]},
-            { words: [
-                { ru: "Доброй ночи", by: "Добрай ночы", sentenceBy: "Добрай ночы, дарагая!" },
-                { ru: "До встречи", by: "Да сустрэчы", sentenceBy: "Да сустрэчы заўтра!" },
-                { ru: "Всего доброго", by: "Усяго добрага", sentenceBy: "Усяго добрага вам!" },
-                { ru: "Счастливого пути", by: "Шчаслівага шляху", sentenceBy: "Шчаслівага шляху, сябар!" },
-                { ru: "Держись", by: "Трымайся", sentenceBy: "Трымайся, усё будзе добра." },
-                { ru: "Не волнуйся", by: "Не хвалюйся", sentenceBy: "Не хвалюйся, я побач." },
-                { ru: "Все будет хорошо", by: "Усё будзе добра", sentenceBy: "Усё будзе добра, павер." },
-                { ru: "Спасибо за помощь", by: "Дзякуй за дапамогу", sentenceBy: "Дзякуй за дапамогу!" },
-                { ru: "Пожалуйста (в ответ)", by: "Калі ласка", sentenceBy: "Калі ласка, заўсёды рады." },
-                { ru: "Нет проблем", by: "Няма праблем", sentenceBy: "Няма праблем, звяртайся." }
-            ]},
-            { words: [
-                { ru: "Привет, как поживаешь?", by: "Прывітанне, як маешся?", sentenceBy: "Прывітанне, як маешся?" },
-                { ru: "Хорошо, спасибо", by: "Добра, дзякуй", sentenceBy: "Добра, дзякуй, а ў цябе?" },
-                { ru: "А у тебя?", by: "А ў цябе?", sentenceBy: "Добра, дзякуй, а ў цябе?" },
-                { ru: "Тоже хорошо", by: "Таксама добра", sentenceBy: "Таксама добра, дзякуй." },
-                { ru: "Что слышно?", by: "Што чуваць?", sentenceBy: "Прывітанне! Што чуваць?" },
-                { ru: "Ничего нового", by: "Нічога новага", sentenceBy: "Нічога новага, усё як звычайна." },
-                { ru: "Рад тебя видеть", by: "Рады цябе бачыць", sentenceBy: "Рады цябе бачыць, сябар!" },
-                { ru: "Давай встретимся", by: "Давай сустрэнемся", sentenceBy: "Давай сустрэнемся ўвечары." },
-                { ru: "Пока", by: "Пакуль", sentenceBy: "Пакуль, да сустрэчы!" },
-                { ru: "Увидимся", by: "Убачымся", sentenceBy: "Убачымся заўтра!" }
-            ]}
+            { // Уровень 1 (обычный)
+                words: [
+                    { ru: "Привет", by: "Прывітанне", sentenceBy: "Прывітанне! Як справы?" },
+                    { ru: "Спасибо", by: "Дзякуй", sentenceBy: "Вялікі дзякуй за дапамогу." },
+                    { ru: "Пожалуйста", by: "Калі ласка", sentenceBy: "Калі ласка, сядайце." },
+                    { ru: "До свидания", by: "Да пабачэння", sentenceBy: "Да пабачэння, сябар!" },
+                    { ru: "Доброе утро", by: "Добрай раніцы", sentenceBy: "Добрай раніцы! Час уставаць." },
+                    { ru: "Спокойной ночи", by: "Дабранач", sentenceBy: "Дабранач, сонца!" },
+                    { ru: "Пока", by: "Бывай", sentenceBy: "Бывай, убачымся!" },
+                    { ru: "Приветствую", by: "Вітаю", sentenceBy: "Вітаю ў нашым горадзе!" },
+                    { ru: "Добрый день", by: "Добры дзень", sentenceBy: "Добры дзень, як маецеся?" },
+                    { ru: "Как дела?", by: "Як справы?", sentenceBy: "Прывітанне! Як справы?" }
+                ]
+            },
+            { // Уровень 2 (обычный)
+                words: [
+                    { ru: "Да", by: "Так", sentenceBy: "Так, я згодны." },
+                    { ru: "Нет", by: "Не", sentenceBy: "Не, дзякуй." },
+                    { ru: "Хорошо", by: "Добра", sentenceBy: "Добра, давай сустрэнемся." },
+                    { ru: "Плохо", by: "Дрэнна", sentenceBy: "Дрэнна сябе адчуваю." },
+                    { ru: "Конечно", by: "Вядома", sentenceBy: "Вядома, я дапамагу." },
+                    { ru: "Может быть", by: "Мабыць", sentenceBy: "Мабыць, ён прыйдзе." },
+                    { ru: "Извините", by: "Прабачце", sentenceBy: "Прабачце, дзе знаходзіцца вакзал?" },
+                    { ru: "Простите", by: "Выбачайце", sentenceBy: "Выбачайце, я спазніўся." },
+                    { ru: "Не за что", by: "Няма за што", sentenceBy: "Няма за што, заўсёды рады." },
+                    { ru: "Здорово", by: "Здароў", sentenceBy: "Здароў, брат!" }
+                ]
+            },
+            { // Уровень 3 (ДИАЛОГ)
+                isDialogue: true,
+                steps: [
+                    {
+                        speaker: "Алесь",
+                        textBy: "Прывітанне! Як цябе завуць?",
+                        hint: "Адпавядайце на пытанне (напрыклад: Мяне завуць Алесь)",
+                        checkType: "name",
+                        correctExample: "Мяне завуць Алесь"
+                    },
+                    {
+                        speaker: "Алесь",
+                        textBy: "Прыемна пазнаёміцца! Колькі табе гадоў?",
+                        hint: "Напішыце ваш узрост (напрыклад: Мне 25 гадоў)",
+                        checkType: "age",
+                        correctExample: "Мне 25 гадоў"
+                    },
+                    {
+                        speaker: "Алесь",
+                        textBy: "О, клас! Адкуль ты?",
+                        hint: "Напішыце ваш горад (напрыклад: Я з Мінска)",
+                        checkType: "city",
+                        correctExample: "Я з Мінска"
+                    }
+                ]
+            },
+            { // Уровень 4 (обычный)
+                words: [
+                    { ru: "Доброй ночи", by: "Добрай ночы", sentenceBy: "Добрай ночы, дарагая!" },
+                    { ru: "До встречи", by: "Да сустрэчы", sentenceBy: "Да сустрэчы заўтра!" },
+                    { ru: "Всего доброго", by: "Усяго добрага", sentenceBy: "Усяго добрага вам!" },
+                    { ru: "Счастливого пути", by: "Шчаслівага шляху", sentenceBy: "Шчаслівага шляху, сябар!" },
+                    { ru: "Держись", by: "Трымайся", sentenceBy: "Трымайся, усё будзе добра." },
+                    { ru: "Не волнуйся", by: "Не хвалюйся", sentenceBy: "Не хвалюйся, я побач." },
+                    { ru: "Все будет хорошо", by: "Усё будзе добра", sentenceBy: "Усё будзе добра, павер." },
+                    { ru: "Спасибо за помощь", by: "Дзякуй за дапамогу", sentenceBy: "Дзякуй за дапамогу!" },
+                    { ru: "Пожалуйста (в ответ)", by: "Калі ласка", sentenceBy: "Калі ласка, заўсёды рады." },
+                    { ru: "Нет проблем", by: "Няма праблем", sentenceBy: "Няма праблем, звяртайся." }
+                ]
+            },
+            { // Уровень 5 (обычный)
+                words: [
+                    { ru: "Привет, как поживаешь?", by: "Прывітанне, як маешся?", sentenceBy: "Прывітанне, як маешся?" },
+                    { ru: "Хорошо, спасибо", by: "Добра, дзякуй", sentenceBy: "Добра, дзякуй, а ў цябе?" },
+                    { ru: "А у тебя?", by: "А ў цябе?", sentenceBy: "Добра, дзякуй, а ў цябе?" },
+                    { ru: "Тоже хорошо", by: "Таксама добра", sentenceBy: "Таксама добра, дзякуй." },
+                    { ru: "Что слышно?", by: "Што чуваць?", sentenceBy: "Прывітанне! Што чуваць?" },
+                    { ru: "Ничего нового", by: "Нічога новага", sentenceBy: "Нічога новага, усё як звычайна." },
+                    { ru: "Рад тебя видеть", by: "Рады цябе бачыць", sentenceBy: "Рады цябе бачыць, сябар!" },
+                    { ru: "Давай встретимся", by: "Давай сустрэнемся", sentenceBy: "Давай сустрэнемся ўвечары." },
+                    { ru: "Пока", by: "Пакуль", sentenceBy: "Пакуль, да сустрэчы!" },
+                    { ru: "Увидимся", by: "Убачымся", sentenceBy: "Убачымся заўтра!" }
+                ]
+            }
         ];
 
         const XP_PER_CORRECT = 12;
         const BELARUSIAN_KEYS = ['ў', 'і', '’'];
 
+        // Словарь для кликабельных слов
         const DICT = {
             "прывітанне":"привет","як":"как","справы":"дела","вялікі":"большой","дзякуй":"спасибо",
             "за":"за","дапамогу":"помощь","калі":"если","ласка":"пожалуйста","сядайце":"садитесь",
@@ -229,18 +276,18 @@
             "побач":"рядом","павер":"поверь","праблем":"проблем","звяртайся":"обращайся",
             "маешся":"поживаешь","а":"а","таксама":"тоже","чуваць":"слышно","нічога":"ничего",
             "новага":"нового","звычайна":"обычно","бачыць":"видеть","увечары":"вечером",
-            "пакуль":"пока"
+            "пакуль":"пока", "о": "о", "клас": "класс"
         };
 
         let state = {
             level: 1, xp: 0, taskIndex: 0, tasks: [],
-            currentWord: null, answered: false,
-            errorsThisLevel: [], isRetryingErrors: false
+            currentWord: null, currentStep: null, answered: false,
+            errorsThisLevel: [], isRetryingErrors: false, isDialogueMode: false
         };
 
-        function saveState() { localStorage.setItem('mova_save_v8', JSON.stringify({ level: state.level, xp: state.xp })); }
+        function saveState() { localStorage.setItem('mova_save_v9', JSON.stringify({ level: state.level, xp: state.xp })); }
         function loadState() {
-            const saved = localStorage.getItem('mova_save_v8');
+            const saved = localStorage.getItem('mova_save_v9');
             if (saved) { try { const p = JSON.parse(saved); state.level = p.level || 1; state.xp = p.xp || 0; } catch(e){} }
         }
 
@@ -313,8 +360,40 @@
                 'Заданне ' + Math.min(done + 1, total) + ' з ' + total + ' · Словы гучаць праз браўзер';
         }
 
+        // === НОРМАЛИЗАЦИЯ И ПРОВЕРКА ===
+        function normalize(str) {
+            return str
+                .toLowerCase()
+                .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?«»"']/g, '')
+                .replace(/[’']/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function checkDialogueAnswer(val, step) {
+            const normVal = normalize(val);
+            if (step.checkType === 'name') {
+                // Принимаем "Мяне завуць [Имя]" с любым именем
+                return /^мяне завуць [а-яa-z]+$/.test(normVal);
+            }
+            if (step.checkType === 'age') {
+                // Принимаем "Мне [цифра] гадоў" с любым числом
+                return /^мне \d+ гадоў$/.test(normVal);
+            }
+            if (step.checkType === 'city') {
+                // Принимаем "Я з [Город]"
+                return /^я з [а-яa-z]+$/.test(normVal);
+            }
+            return false;
+        }
+
+        // === ЗАГРУЗКА ЗАДАНИЙ ===
         function buildTasksForLevel(levelIndex) {
-            const words = LEVELS[levelIndex].words;
+            const levelData = LEVELS[levelIndex];
+            if (levelData.isDialogue) {
+                return levelData.steps.map((_, i) => ({ type: 'dialogue', stepIndex: i }));
+            }
+            const words = levelData.words;
             const tasks = [];
             words.forEach((w, i) => tasks.push({ type: 'choice', wordIndex: i }));
             words.forEach((w, i) => tasks.push({ type: 'input', wordIndex: i }));
@@ -324,29 +403,83 @@
         function loadTask() {
             if (state.taskIndex >= state.tasks.length) { finishLevel(); return; }
             const task = state.tasks[state.taskIndex];
-            state.currentWord = LEVELS[state.level - 1].words[task.wordIndex];
             state.answered = false;
-            renderTask(task);
+            if (task.type === 'dialogue') {
+                state.isDialogueMode = true;
+                state.currentStep = LEVELS[state.level - 1].steps[task.stepIndex];
+                state.currentWord = null;
+                renderDialogueTask(state.currentStep);
+            } else {
+                state.isDialogueMode = false;
+                state.currentWord = LEVELS[state.level - 1].words[task.wordIndex];
+                renderWordTask(task);
+            }
         }
 
-        function renderTask(task) {
+        function renderWordTask(task) {
             const word = state.currentWord;
             document.getElementById('feedback').textContent = '';
             document.getElementById('sentenceBox').style.display = 'none';
+            document.getElementById('dialogueBox').style.display = 'none';
             document.getElementById('sentenceTranslation').textContent = '';
 
             if (task.type === 'choice') {
                 document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
                 document.getElementById('hint').textContent = 'Выберыце пераклад на беларускую';
                 renderChoiceOptions(word, LEVELS[state.level - 1].words);
-                // В режиме выбора показываем предложение как подсказку
                 renderSentence(word.sentenceBy);
             } else {
                 document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
                 document.getElementById('hint').textContent = 'Напішыце пераклад па-беларуску';
                 renderInputArea();
-                // В режиме ввода НЕ показываем предложение (чтобы не читерить)
             }
+        }
+
+        function renderDialogueTask(step) {
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('options').style.display = 'none';
+            document.getElementById('sentenceBox').style.display = 'none';
+            
+            const db = document.getElementById('dialogueBox');
+            db.style.display = 'block';
+            document.querySelector('.dialogue-speaker').textContent = step.speaker || 'Суразмоўца';
+            
+            const textDiv = document.getElementById('dialogueText');
+            const transDiv = document.getElementById('dialogueTranslation');
+            transDiv.textContent = '';
+            textDiv.innerHTML = '';
+            
+            // Разбиваем на слова для кликабельности
+            const tokens = step.textBy.match(/[\wа-яёўі’']+|[^\s\w]/gi) || [];
+            tokens.forEach(token => {
+                if (/^[\wа-яёўі’']+$/i.test(token)) {
+                    const chip = document.createElement('span');
+                    chip.className = 'word-chip';
+                    chip.textContent = token;
+                    chip.onclick = () => {
+                        const key = token.toLowerCase().replace(/[’']/g, "'");
+                        const translation = DICT[key] || '—';
+                        transDiv.textContent = token + ' → ' + translation;
+                        chip.classList.add('revealed');
+                    };
+                    textDiv.appendChild(chip);
+                    textDiv.appendChild(document.createTextNode(' '));
+                } else {
+                    textDiv.appendChild(document.createTextNode(token + ' '));
+                }
+            });
+
+            // Добавляем кнопку озвучки для всего диалога
+            const speakerBtn = document.createElement('button');
+            speakerBtn.className = 'speaker-btn';
+            speakerBtn.textContent = '🔊';
+            speakerBtn.style.fontSize = '1em';
+            speakerBtn.onclick = () => speak(step.textBy);
+            textDiv.appendChild(speakerBtn);
+
+            document.getElementById('question').textContent = 'Адказ';
+            document.getElementById('hint').textContent = step.hint;
+            renderInputArea();
         }
 
         function renderSentence(sentenceBy) {
@@ -358,7 +491,7 @@
             wordsDiv.innerHTML = '';
             const tokens = sentenceBy.match(/[\wа-яёўі’']+|[^\s\w]/gi) || [];
             tokens.forEach(token => {
-                if (/^[\wа-яёўі’']+$/i.test(token)) {
+                if (/^[\wа-яёўі’]+$/i.test(token)) {
                     const chip = document.createElement('span');
                     chip.className = 'word-chip';
                     chip.textContent = token;
@@ -406,20 +539,11 @@
             inp.focus();
         }
 
-        function registerError(word) {
-            if (!state.errorsThisLevel.find(w => w.ru === word.ru)) {
-                state.errorsThisLevel.push(word);
+        function registerError(item) {
+            const id = item.ru || item.textBy;
+            if (!state.errorsThisLevel.find(w => (w.ru || w.textBy) === id)) {
+                state.errorsThisLevel.push(item);
             }
-        }
-
-        // === НОРМАЛИЗАЦИЯ ОТВЕТА ===
-        function normalize(str) {
-            return str
-                .toLowerCase()
-                .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?«»"']/g, '') // убираем пунктуацию
-                .replace(/[’']/g, '') // убираем апострофы (ў, і оставляем)
-                .replace(/\s+/g, ' ') // сжимаем пробелы
-                .trim();
         }
 
         function handleChoice(btn, chosen, correct) {
@@ -452,18 +576,29 @@
             inp.disabled = true;
             document.getElementById('submitBtn').disabled = true;
             document.getElementById('revealBtn').disabled = true;
-            const correct = state.currentWord.by;
-            // Сравниваем нормализованные строки
-            if (normalize(val) === normalize(correct)) {
+
+            let isCorrect = false;
+            let correctDisplay = '';
+
+            if (state.isDialogueMode) {
+                isCorrect = checkDialogueAnswer(val, state.currentStep);
+                correctDisplay = state.currentStep.correctExample;
+            } else {
+                const correct = state.currentWord.by;
+                isCorrect = (normalize(val) === normalize(correct));
+                correctDisplay = correct;
+            }
+
+            if (isCorrect) {
                 document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
                 document.getElementById('feedback').style.color = '#28a745';
                 playCorrectSound(); animateCard('bounce');
                 state.xp += XP_PER_CORRECT;
             } else {
-                document.getElementById('feedback').textContent = '❌ Няправільна. Правільны адказ: ' + correct;
+                document.getElementById('feedback').textContent = '❌ Няправільна. Прыклад: ' + correctDisplay;
                 document.getElementById('feedback').style.color = '#dc3545';
                 playWrongSound(); animateCard('shake');
-                registerError(state.currentWord);
+                registerError(state.isDialogueMode ? state.currentStep : state.currentWord);
             }
             saveState(); updateHUD();
             setTimeout(nextTask, 1500);
@@ -472,13 +607,14 @@
         function revealAnswer() {
             if (state.answered) return;
             state.answered = true;
-            document.getElementById('textInput').value = state.currentWord.by;
+            const displayAnswer = state.isDialogueMode ? state.currentStep.correctExample : state.currentWord.by;
+            document.getElementById('textInput').value = displayAnswer;
             document.getElementById('textInput').disabled = true;
             document.getElementById('submitBtn').disabled = true;
             document.getElementById('revealBtn').disabled = true;
-            document.getElementById('feedback').textContent = 'Адказ: ' + state.currentWord.by;
+            document.getElementById('feedback').textContent = 'Адказ: ' + displayAnswer;
             document.getElementById('feedback').style.color = '#888';
-            registerError(state.currentWord);
+            registerError(state.isDialogueMode ? state.currentStep : state.currentWord);
             saveState();
             setTimeout(nextTask, 1500);
         }
@@ -524,7 +660,7 @@
             list.innerHTML = '';
             state.errorsThisLevel.forEach(w => {
                 const li = document.createElement('li');
-                li.textContent = w.ru + ' → ' + w.by;
+                li.textContent = (w.ru || 'Дыялог') + ' → ' + (w.by || w.correctExample);
                 list.appendChild(li);
             });
             document.getElementById('errorOverlay').classList.remove('hidden');
@@ -532,13 +668,21 @@
 
         function retryErrors() {
             document.getElementById('errorOverlay').classList.add('hidden');
-            const errorWords = state.errorsThisLevel.slice();
+            const errorItems = state.errorsThisLevel.slice();
             const retryTasks = [];
-            errorWords.forEach(w => {
-                const idx = LEVELS[state.level - 1].words.findIndex(x => x.ru === w.ru);
-                if (idx >= 0) {
-                    retryTasks.push({ type: 'choice', wordIndex: idx });
-                    retryTasks.push({ type: 'input', wordIndex: idx });
+            errorItems.forEach(item => {
+                if (item.checkType) {
+                    // Это шаг диалога
+                    const levelData = LEVELS[state.level - 1];
+                    const idx = levelData.steps.findIndex(x => x.checkType === item.checkType);
+                    if (idx >= 0) retryTasks.push({ type: 'dialogue', stepIndex: idx });
+                } else {
+                    // Это слово
+                    const idx = LEVELS[state.level - 1].words.findIndex(x => x.ru === item.ru);
+                    if (idx >= 0) {
+                        retryTasks.push({ type: 'choice', wordIndex: idx });
+                        retryTasks.push({ type: 'input', wordIndex: idx });
+                    }
                 }
             });
             if (retryTasks.length === 0) return;
