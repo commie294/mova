@@ -1,734 +1,1821 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мова: Вандроўнік</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            text-align: center;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh; margin: 0; padding: 20px;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .card {
-            background: white; padding: 30px; border-radius: 20px;
-            max-width: 480px; width: 100%;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-            transition: transform 0.1s;
-        }
-        .card.shake { animation: shake 0.4s; }
-        .card.bounce { animation: bounce 0.4s; }
-        @keyframes shake {
-            0%,100% { transform: translateX(0); }
-            25% { transform: translateX(-8px); }
-            75% { transform: translateX(8px); }
-        }
-        @keyframes bounce {
-            0%,100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
-        }
-        .header { display: flex; justify-content: space-between; font-size: 0.9em; color: #555; margin-bottom: 10px; }
-        .xp-bar-bg { background: #e0e0e0; border-radius: 10px; height: 12px; width: 100%; margin: 10px 0 20px; overflow: hidden; }
-        .xp-bar-fill { background: #4caf50; height: 100%; width: 0%; transition: width 0.4s ease; border-radius: 10px; }
-        .question { font-size: 1.6em; font-weight: bold; color: #333; margin: 15px 0 5px; }
-        .hint { color: #777; font-size: 0.9em; margin-bottom: 15px; }
-        .options { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; }
-        .option-btn {
-            background: #f5f5f5; border: 2px solid #ddd; padding: 15px;
-            font-size: 1.1em; border-radius: 12px; cursor: pointer; transition: all 0.15s ease;
-        }
-        .option-btn:hover:not(:disabled) { background: #e8e8ff; border-color: #667eea; }
-        .option-btn:disabled { cursor: default; opacity: 0.8; }
-        .option-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; }
-        .option-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
-        .input-area { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
-        .input-area input {
-            padding: 15px; font-size: 1.2em; border: 2px solid #ddd; border-radius: 12px; text-align: center;
-        }
-        .input-area input:focus { outline: none; border-color: #667eea; }
-        .btn-row { display: flex; gap: 10px; }
-        .btn { flex: 1; padding: 12px; font-size: 1em; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; }
-        .btn-primary { background: #667eea; color: white; }
-        .btn-secondary { background: #eee; color: #333; }
-        .btn:disabled { opacity: 0.5; cursor: default; }
-        #feedback { margin-top: 15px; font-size: 1.1em; font-weight: bold; min-height: 1.6em; }
-        .speaker-btn { background: none; border: none; font-size: 1.4em; cursor: pointer; vertical-align: middle; margin-left: 5px; }
-        .footer { margin-top: 15px; font-size: 0.8em; color: #999; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мова: Вандроўнік</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --bg-2: #efe5d3;
+      --card: rgba(255,255,255,0.92);
+      --text: #2a2724;
+      --muted: #6e655c;
+      --accent: #b3261e;
+      --accent-2: #d94841;
+      --green: #2e7d32;
+      --green-soft: #dcefdc;
+      --red: #c62828;
+      --red-soft: #f6dddd;
+      --gold: #d4a437;
+      --line: #e2d5bf;
+      --shadow: 0 12px 35px rgba(72, 44, 17, 0.12);
+    }
 
-        .keyboard { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
-        .key {
-            padding: 8px 12px; font-size: 1.1em; background: #f0f0f0; border: 1px solid #ccc;
-            border-radius: 8px; cursor: pointer; user-select: none;
-        }
-        .key:hover { background: #e0e0ff; }
-        .key-special { background: #ffe0e0; }
+    * { box-sizing: border-box; }
 
-        /* Блок диалога */
-        .dialogue-box {
-            background: #f0f4ff; border-radius: 15px; padding: 15px; margin: 15px 0;
-            text-align: left; font-size: 1.1em; border: 2px solid #d0dfff;
-        }
-        .dialogue-speaker { font-size: 0.8em; color: #667eea; font-weight: bold; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
-        .dialogue-text { line-height: 1.6; color: #333; }
-        .word-chip {
-            display: inline-block; padding: 2px 4px; margin: 0 1px; border-radius: 4px;
-            cursor: pointer; transition: background 0.15s; border-bottom: 1px dashed #667eea;
-        }
-        .word-chip:hover { background: #d0dfff; }
-        .word-chip.revealed { background: #ffeaa7; border-color: #fdcb6e; }
-        .sentence-translation { font-size: 0.85em; color: #666; margin-top: 8px; min-height: 1.2em; font-style: italic; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(212,164,55,0.15), transparent 25%),
+        radial-gradient(circle at bottom right, rgba(179,38,30,0.08), transparent 30%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+      min-height: 100vh;
+    }
 
-        .sentence-box { margin: 12px 0; padding: 12px; background: #f8f9ff; border-radius: 12px; font-size: 1.1em; }
-        .word-chip-old {
-            display: inline-block; padding: 3px 6px; margin: 2px; border-radius: 6px;
-            cursor: pointer; transition: background 0.15s; border: 1px dashed transparent;
-        }
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px 16px 90px;
+    }
 
-        .overlay {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.6);
-            display: flex; align-items: center; justify-content: center; z-index: 10;
-        }
-        .overlay.hidden { display: none; }
-        .overlay-card {
-            background: white; padding: 25px; border-radius: 20px; max-width: 380px; width: 90%;
-            text-align: center;
-        }
-        .overlay-card h2 { margin-top: 0; color: #333; }
-        .error-list { text-align: left; margin: 15px 0; font-size: 0.95em; color: #555; }
-        .error-list li { margin-bottom: 6px; }
-        .stars { font-size: 2.5em; margin: 10px 0; }
-        .stars .star { color: #ddd; }
-        .stars .star.filled { color: #ffc107; }
-    </style>
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      line-height: 1.1;
+    }
+
+    .brand small {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .hud {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid-2 {
+      grid-template-columns: 1.2fr 0.8fr;
+    }
+
+    .grid-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (max-width: 860px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .card h2, .card h3 {
+      margin-top: 0;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 700;
+      transition: 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.02);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #eee4d2;
+      color: var(--text);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid rgba(179,38,30,0.2);
+    }
+
+    .btn-success {
+      background: var(--green);
+      color: white;
+    }
+
+    .nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 12px 16px;
+      backdrop-filter: blur(10px);
+      background: rgba(246,241,231,0.86);
+      border-top: 1px solid var(--line);
+      z-index: 50;
+    }
+
+    .nav-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .nav-btn {
+      background: white;
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 12px 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    .hero-map {
+      min-height: 260px;
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.7), rgba(255,248,238,0.95)),
+        repeating-linear-gradient(
+          45deg,
+          rgba(179,38,30,0.03),
+          rgba(179,38,30,0.03) 12px,
+          rgba(0,0,0,0) 12px,
+          rgba(0,0,0,0) 24px
+        );
+    }
+
+    .route {
+      position: absolute;
+      left: 10%;
+      top: 48%;
+      width: 78%;
+      height: 4px;
+      background: linear-gradient(90deg, var(--gold), var(--accent));
+      border-radius: 999px;
+      opacity: 0.7;
+    }
+
+    .stop {
+      position: absolute;
+      width: 66px;
+      text-align: center;
+      transform: translate(-50%, -50%);
+    }
+
+    .stop .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      margin: 0 auto 8px;
+      background: #d8c9b1;
+      border: 3px solid white;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    .stop.done .dot { background: var(--green); }
+    .stop.current .dot { background: var(--accent); }
+    .stop.locked .dot { background: #cfc5b8; }
+
+    .stop .label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,0.7);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 1.2rem;
+      margin-bottom: 4px;
+    }
+
+    .word-day {
+      border: 2px dashed rgba(179,38,30,0.22);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,250,245,0.96));
+    }
+
+    .word-big {
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin: 8px 0 4px;
+    }
+
+    .word-sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .lesson-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .lesson-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.72);
+    }
+
+    .lesson-item.locked {
+      opacity: 0.65;
+    }
+
+    .lesson-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .lesson-meta {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: #f4ebdc;
+      color: #8b5f21;
+      margin-right: 6px;
+      margin-top: 6px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: #eadfcd;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--gold), var(--accent));
+      transition: width .3s ease;
+    }
+
+    .scene-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .scene-breadcrumbs {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .scene-card {
+      min-height: 360px;
+    }
+
+    .character {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 14px;
+      background: #fffaf3;
+      border-radius: 18px;
+      border: 1px solid #ebdcc3;
+      margin-bottom: 12px;
+    }
+
+    .avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f3dfd1;
+      font-size: 1.5rem;
+      flex: 0 0 auto;
+    }
+
+    .speech {
+      flex: 1;
+    }
+
+    .speech .name {
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--accent);
+    }
+
+    .speech .text {
+      line-height: 1.7;
+      font-size: 1.08rem;
+    }
+
+    .word-chip {
+      display: inline-block;
+      margin: 2px 3px;
+      padding: 3px 7px;
+      border-radius: 8px;
+      border-bottom: 2px dashed rgba(179,38,30,0.4);
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+
+    .word-chip:hover {
+      background: #f9e6e4;
+    }
+
+    .hint-box {
+      margin-top: 10px;
+      min-height: 24px;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .exercise-box {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .exercise-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .options {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .option-btn {
+      text-align: left;
+      width: 100%;
+      background: #fcfaf6;
+      border: 2px solid #eadfcd;
+      color: var(--text);
+      border-radius: 16px;
+      padding: 14px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 700;
+      transition: .15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #fff4f3;
+    }
+
+    .option-btn.correct {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: #1f5722;
+    }
+
+    .option-btn.wrong {
+      background: var(--red-soft);
+      border-color: var(--red);
+      color: #7a1f1f;
+    }
+
+    .builder-bank, .builder-answer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 16px;
+      min-height: 62px;
+      background: #fffaf3;
+      border: 1px dashed #ddccb2;
+      margin-top: 10px;
+    }
+
+    .token-btn {
+      background: #f2e7d6;
+      border: 1px solid #ddccb2;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .input-area {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .input-area input {
+      border: 2px solid #e3d6c4;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 1.06rem;
+      background: white;
+    }
+
+    .input-area input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .keyboard {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .key {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #d8c9b1;
+      background: #fff8ec;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .feedback {
+      margin-top: 14px;
+      min-height: 26px;
+      font-weight: 800;
+    }
+
+    .feedback.ok { color: var(--green); }
+    .feedback.bad { color: var(--red); }
+    .feedback.mid { color: #8b6d1f; }
+
+    .level-end {
+      text-align: center;
+      padding: 18px;
+      background: #fffaf2;
+      border: 1px solid #ebdcc3;
+      border-radius: 18px;
+      margin-top: 16px;
+    }
+
+    .stars {
+      font-size: 2rem;
+      letter-spacing: 4px;
+      color: #d7cec1;
+      margin-bottom: 8px;
+    }
+
+    .stars .filled {
+      color: var(--gold);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .word-card {
+      perspective: 1000px;
+      min-height: 150px;
+      cursor: pointer;
+    }
+
+    .word-card-inner {
+      position: relative;
+      width: 100%;
+      height: 150px;
+      transition: transform .35s ease;
+      transform-style: preserve-3d;
+    }
+
+    .word-card.flipped .word-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .word-card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.95);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .word-card-back {
+      transform: rotateY(180deg);
+      background: #fff8f4;
+    }
+
+    .word-main {
+      font-size: 1.22rem;
+      font-weight: 800;
+    }
+
+    .word-example {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .tiny {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .empty {
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      border: 2px dashed #ddccb2;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.55);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .tag {
+      border: 1px solid #ddccb2;
+      background: rgba(255,255,255,0.7);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .tag.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .speaker-btn {
+      background: transparent;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+  </style>
 </head>
 <body>
-    <div class="card" id="gameCard">
-        <div class="header">
-            <span>Вандроўнік · <b id="levelNum">1</b></span>
-            <span>⭐ <b id="xpNum">0</b> XP</span>
-        </div>
-        <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar"></div></div>
-        <div class="question" id="question">Загрузка...</div>
-        <div class="hint" id="hint">Выберыце пераклад</div>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Мова: Вандроўнік</h1>
+        <small>Прыгода па Беларусі праз жывую беларускую мову</small>
+      </div>
+      <div class="hud">
+        <div class="pill">🏅 XP: <b id="hudXp">0</b></div>
+        <div class="pill">🗺️ Лакацыя: <b id="hudLocation">Менск</b></div>
+        <div class="pill">📚 Вывучана слоў: <b id="hudLearned">0</b></div>
+      </div>
+    </div>
 
-        <!-- Диалоговое окно -->
-        <div class="dialogue-box" id="dialogueBox" style="display:none;">
-            <div class="dialogue-speaker">Суразмоўца</div>
-            <div class="dialogue-text" id="dialogueText"></div>
-            <div class="sentence-translation" id="dialogueTranslation"></div>
-        </div>
+    <!-- HOME -->
+    <section class="screen active" id="screen-home">
+      <div class="hero">
+        <div class="card hero-map">
+          <h2>Ваш шлях па мове</h2>
+          <p class="muted">Падарожнічайце па лакацыях, знаёмцеся з героямі, вывучайце фразы ў кантэксце і пачынайце адказваць па-беларуску.</p>
+          <div class="route"></div>
+          <div class="stop done" style="left:12%; top:50%;">
+            <div class="dot"></div>
+            <div class="label">Плошча</div>
+          </div>
+          <div class="stop" id="mapStop2" style="left:39%; top:43%;">
+            <div class="dot"></div>
+            <div class="label">Кавярня</div>
+          </div>
+          <div class="stop" id="mapStop3" style="left:67%; top:56%;">
+            <div class="dot"></div>
+            <div class="label">Вакзал</div>
+          </div>
+          <div class="stop locked" style="left:88%; top:47%;">
+            <div class="dot"></div>
+            <div class="label">Далей</div>
+          </div>
 
-        <!-- Обычное предложение для слов -->
-        <div class="sentence-box" id="sentenceBox" style="display:none;">
-            <div id="sentenceWords"></div>
-            <div class="sentence-translation" id="sentenceTranslation"></div>
-        </div>
-
-        <div class="options" id="options" style="display:none;"></div>
-        <div class="input-area" id="inputArea" style="display:none;">
-            <input type="text" id="textInput" placeholder="Напішыце па-беларуску..." autocomplete="off">
-            <div class="keyboard" id="keyboard"></div>
-            <div class="btn-row">
-                <button class="btn btn-secondary" id="revealBtn">Паказаць адказ</button>
-                <button class="btn btn-primary" id="submitBtn">Праверыць</button>
+          <div class="stats">
+            <div class="stat">
+              <b id="homeCurrentLevel">1</b>
+              Бягучы ўзровень
             </div>
-        </div>
-        <div id="feedback"></div>
-        <div class="footer" id="footerInfo">Словы гучаць праз браўзер</div>
-    </div>
-
-    <div class="overlay hidden" id="levelCompleteOverlay">
-        <div class="overlay-card">
-            <h2>🎉 Узровень пройдзены!</h2>
-            <div class="stars" id="starsDisplay">
-                <span class="star">★</span><span class="star">★</span><span class="star">★</span>
+            <div class="stat">
+              <b id="homeCompletedLevels">0</b>
+              Пройдзена ўзроўняў
             </div>
-            <p id="levelStats"></p>
-            <button class="btn btn-primary" id="nextLevelBtn" style="width:100%;">Далей</button>
+            <div class="stat">
+              <b id="homeRank">Навічок</b>
+              Ваша званне
+            </div>
+            <div class="stat">
+              <b id="homeStreak">1</b>
+              Дзён з моваю
+            </div>
+          </div>
+
+          <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="continueBtn">Працягнуць падарожжа</button>
+            <button class="btn btn-secondary" onclick="showScreen('levels')">Усе ўзроўні</button>
+          </div>
         </div>
-    </div>
 
-    <div class="overlay hidden" id="errorOverlay">
-        <div class="overlay-card">
-            <h2>😕 Ёсць памылкі</h2>
-            <p>Каб перайсці далей, трэба выправіць гэтыя словы:</p>
-            <ul class="error-list" id="errorList"></ul>
-            <button class="btn btn-primary" id="retryErrorsBtn" style="width:100%;">Паўтарыць памылкі</button>
+        <div class="grid">
+          <div class="card word-day">
+            <h3>🌤️ Слова дня</h3>
+            <div class="word-big" id="dailyWordBy">—</div>
+            <div class="word-sub" id="dailyWordRu">—</div>
+            <p class="muted" id="dailyWordExample">—</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-secondary" id="dailySpeakBtn">🔊 Паслухаць</button>
+              <button class="btn btn-primary" id="newDailyWordBtn">Новае выпадковае слова</button>
+            </div>
+            <p class="tiny" style="margin-top:10px;">Слова дня заўсёды выбіраецца выпадкова з агульнага слоўніка, незалежна ад вашага ўзроўню.</p>
+          </div>
+
+          <div class="card">
+            <h3>Што адкрыта зараз</h3>
+            <div id="homeUnlockedWords" class="muted">Пакуль вы не адкрылі словы.</div>
+          </div>
         </div>
+      </div>
+    </section>
+
+    <!-- LEVELS -->
+    <section class="screen" id="screen-levels">
+      <div class="card">
+        <h2>Лакацыі і ўзроўні</h2>
+        <p class="muted">Вы можаце вяртацца да ўжо адкрытых узроўняў і праходзіць іх зноў, каб лепш замацаваць мову.</p>
+        <div class="lesson-list" id="levelsList"></div>
+      </div>
+    </section>
+
+    <!-- PLAY -->
+    <section class="screen" id="screen-play">
+      <div class="card scene-card">
+        <div class="scene-header">
+          <div>
+            <div class="scene-breadcrumbs" id="playBreadcrumbs">Лакацыя → Узровень</div>
+            <h2 id="playTitle">Узровень</h2>
+            <div class="muted" id="playSubtitle">Апісанне ўзроўню</div>
+          </div>
+          <div style="min-width:220px;">
+            <div class="tiny">Прагрэс узроўню</div>
+            <div class="progress-bar"><div class="progress-fill" id="lessonProgress"></div></div>
+            <div class="tiny" id="progressText" style="margin-top:6px;">Крок 1 з 1</div>
+          </div>
+        </div>
+
+        <div id="playContent"></div>
+      </div>
+    </section>
+
+    <!-- DICTIONARY -->
+    <section class="screen" id="screen-dictionary">
+      <div class="card">
+        <h2>Слоўнік</h2>
+        <p class="muted">Тут захоўваюцца словы і фразы, якія вы ўжо адкрылі ў падарожжы. Націсніце на картку, каб убачыць пераклад.</p>
+
+        <div class="toolbar">
+          <button class="tag active" data-filter="all">Усе</button>
+          <button class="tag" data-filter="learned">Толькі адкрытыя</button>
+          <button class="tag" data-filter="greetings">Знаёмства</button>
+          <button class="tag" data-filter="city">Горад</button>
+          <button class="tag" data-filter="travel">Дарога</button>
+        </div>
+
+        <div id="dictionaryContent"></div>
+      </div>
+    </section>
+
+    <!-- PROFILE/PROGRESS -->
+    <section class="screen" id="screen-progress">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>Ваш прагрэс</h2>
+          <div class="stats">
+            <div class="stat"><b id="progressXp">0</b> XP усяго</div>
+            <div class="stat"><b id="progressRank">Навічок</b> Званне</div>
+            <div class="stat"><b id="progressLevels">0</b> Пройдзена ўзроўняў</div>
+            <div class="stat"><b id="progressWords">0</b> Адкрыта слоў</div>
+          </div>
+          <div style="margin-top:16px;">
+            <button class="btn btn-secondary" id="resetProgressBtn">Скінуць прагрэс</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Пра свет гульні</h2>
+          <p class="muted">
+            Вы — падарожнік, які паступова ўваходзіць у беларускую мову праз размовы,
+            лакацыі і жыццёвыя сітуацыі. Спачатку вы слухаеце герояў, потым пазнаеце словы,
+            пасля — самі адказваеце.
+          </p>
+          <p class="muted">
+            Гэта не проста квіз на пераклад, а маленькая прыгода: плошча, кавярня, вакзал,
+            новыя суразмоўцы і новыя сітуацыі.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-screen="home">🏠 Дом</button>
+      <button class="nav-btn" data-screen="levels">🗺️ Узроўні</button>
+      <button class="nav-btn" data-screen="dictionary">📖 Слоўнік</button>
+      <button class="nav-btn" data-screen="progress">📈 Прагрэс</button>
     </div>
+  </div>
 
-    <script>
-        // === СЛОВАРЬ И УРОВНИ ===
-        // Для обычных уровней: массив words
-        // Для диалогового: isDialogue: true и массив steps
-        const LEVELS = [
-            { // Уровень 1 (обычный)
-                words: [
-                    { ru: "Привет", by: "Прывітанне", sentenceBy: "Прывітанне! Як справы?" },
-                    { ru: "Спасибо", by: "Дзякуй", sentenceBy: "Вялікі дзякуй за дапамогу." },
-                    { ru: "Пожалуйста", by: "Калі ласка", sentenceBy: "Калі ласка, сядайце." },
-                    { ru: "До свидания", by: "Да пабачэння", sentenceBy: "Да пабачэння, сябар!" },
-                    { ru: "Доброе утро", by: "Добрай раніцы", sentenceBy: "Добрай раніцы! Час уставаць." },
-                    { ru: "Спокойной ночи", by: "Дабранач", sentenceBy: "Дабранач, сонца!" },
-                    { ru: "Пока", by: "Бывай", sentenceBy: "Бывай, убачымся!" },
-                    { ru: "Приветствую", by: "Вітаю", sentenceBy: "Вітаю ў нашым горадзе!" },
-                    { ru: "Добрый день", by: "Добры дзень", sentenceBy: "Добры дзень, як маецеся?" },
-                    { ru: "Как дела?", by: "Як справы?", sentenceBy: "Прывітанне! Як справы?" }
-                ]
-            },
-            { // Уровень 2 (обычный)
-                words: [
-                    { ru: "Да", by: "Так", sentenceBy: "Так, я згодны." },
-                    { ru: "Нет", by: "Не", sentenceBy: "Не, дзякуй." },
-                    { ru: "Хорошо", by: "Добра", sentenceBy: "Добра, давай сустрэнемся." },
-                    { ru: "Плохо", by: "Дрэнна", sentenceBy: "Дрэнна сябе адчуваю." },
-                    { ru: "Конечно", by: "Вядома", sentenceBy: "Вядома, я дапамагу." },
-                    { ru: "Может быть", by: "Мабыць", sentenceBy: "Мабыць, ён прыйдзе." },
-                    { ru: "Извините", by: "Прабачце", sentenceBy: "Прабачце, дзе знаходзіцца вакзал?" },
-                    { ru: "Простите", by: "Выбачайце", sentenceBy: "Выбачайце, я спазніўся." },
-                    { ru: "Не за что", by: "Няма за што", sentenceBy: "Няма за што, заўсёды рады." },
-                    { ru: "Здорово", by: "Здароў", sentenceBy: "Здароў, брат!" }
-                ]
-            },
-            { // Уровень 3 (ДИАЛОГ)
-                isDialogue: true,
-                steps: [
-                    {
-                        speaker: "Алесь",
-                        textBy: "Прывітанне! Як цябе завуць?",
-                        hint: "Адпавядайце на пытанне (напрыклад: Мяне завуць Алесь)",
-                        checkType: "name",
-                        correctExample: "Мяне завуць Алесь"
-                    },
-                    {
-                        speaker: "Алесь",
-                        textBy: "Прыемна пазнаёміцца! Колькі табе гадоў?",
-                        hint: "Напішыце ваш узрост (напрыклад: Мне 25 гадоў)",
-                        checkType: "age",
-                        correctExample: "Мне 25 гадоў"
-                    },
-                    {
-                        speaker: "Алесь",
-                        textBy: "О, клас! Адкуль ты?",
-                        hint: "Напішыце ваш горад (напрыклад: Я з Мінска)",
-                        checkType: "city",
-                        correctExample: "Я з Мінска"
-                    }
-                ]
-            },
-            { // Уровень 4 (обычный)
-                words: [
-                    { ru: "Доброй ночи", by: "Добрай ночы", sentenceBy: "Добрай ночы, дарагая!" },
-                    { ru: "До встречи", by: "Да сустрэчы", sentenceBy: "Да сустрэчы заўтра!" },
-                    { ru: "Всего доброго", by: "Усяго добрага", sentenceBy: "Усяго добрага вам!" },
-                    { ru: "Счастливого пути", by: "Шчаслівага шляху", sentenceBy: "Шчаслівага шляху, сябар!" },
-                    { ru: "Держись", by: "Трымайся", sentenceBy: "Трымайся, усё будзе добра." },
-                    { ru: "Не волнуйся", by: "Не хвалюйся", sentenceBy: "Не хвалюйся, я побач." },
-                    { ru: "Все будет хорошо", by: "Усё будзе добра", sentenceBy: "Усё будзе добра, павер." },
-                    { ru: "Спасибо за помощь", by: "Дзякуй за дапамогу", sentenceBy: "Дзякуй за дапамогу!" },
-                    { ru: "Пожалуйста (в ответ)", by: "Калі ласка", sentenceBy: "Калі ласка, заўсёды рады." },
-                    { ru: "Нет проблем", by: "Няма праблем", sentenceBy: "Няма праблем, звяртайся." }
-                ]
-            },
-            { // Уровень 5 (обычный)
-                words: [
-                    { ru: "Привет, как поживаешь?", by: "Прывітанне, як маешся?", sentenceBy: "Прывітанне, як маешся?" },
-                    { ru: "Хорошо, спасибо", by: "Добра, дзякуй", sentenceBy: "Добра, дзякуй, а ў цябе?" },
-                    { ru: "А у тебя?", by: "А ў цябе?", sentenceBy: "Добра, дзякуй, а ў цябе?" },
-                    { ru: "Тоже хорошо", by: "Таксама добра", sentenceBy: "Таксама добра, дзякуй." },
-                    { ru: "Что слышно?", by: "Што чуваць?", sentenceBy: "Прывітанне! Што чуваць?" },
-                    { ru: "Ничего нового", by: "Нічога новага", sentenceBy: "Нічога новага, усё як звычайна." },
-                    { ru: "Рад тебя видеть", by: "Рады цябе бачыць", sentenceBy: "Рады цябе бачыць, сябар!" },
-                    { ru: "Давай встретимся", by: "Давай сустрэнемся", sentenceBy: "Давай сустрэнемся ўвечары." },
-                    { ru: "Пока", by: "Пакуль", sentenceBy: "Пакуль, да сустрэчы!" },
-                    { ru: "Увидимся", by: "Убачымся", sentenceBy: "Убачымся заўтра!" }
-                ]
-            }
-        ];
+  <script>
+    // =========================
+    // DATA
+    // =========================
 
-        const XP_PER_CORRECT = 12;
-        const BELARUSIAN_KEYS = ['ў', 'і', '’'];
+    const BELARUSIAN_KEYS = ['ў', 'і', 'ё', '’'];
 
-        // Словарь для кликабельных слов
-        const DICT = {
-            "прывітанне":"привет","як":"как","справы":"дела","вялікі":"большой","дзякуй":"спасибо",
-            "за":"за","дапамогу":"помощь","калі":"если","ласка":"пожалуйста","сядайце":"садитесь",
-            "да":"до","пабачэння":"свидания","сябар":"друг","добрай":"доброй","раніцы":"утра",
-            "час":"время","уставаць":"вставать","дабранач":"спокойной ночи","сонца":"солнце",
-            "бывай":"пока","убачымся":"увидимся","вітаю":"приветствую","ў":"в","нашым":"нашем",
-            "горадзе":"городе","добры":"добрый","дзень":"день","маецеся":"поживаете","так":"да",
-            "я":"я","згодны":"согласен","не":"нет","добра":"хорошо","давай":"давай",
-            "сустрэнемся":"встретимся","дрэнна":"плохо","сябе":"себя","адчуваю":"чувствую",
-            "вядома":"конечно","дапамагу":"помогу","мабыць":"может быть","ён":"он",
-            "прыйдзе":"придёт","прабачце":"извините","дзе":"где","знаходзіцца":"находится",
-            "вакзал":"вокзал","выбачайце":"простите","спазніўся":"опоздал","няма":"нет",
-            "што":"что","заўсёды":"всегда","рады":"рад","здароў":"здорово","брат":"брат",
-            "цябе":"тебя","завуць":"зовут","мяне":"меня","алесь":"Алесь","прыемна":"приятно",
-            "пазнаёміцца":"познакомиться","адкуль":"откуда","ты":"ты","беларусі":"Беларуси",
-            "мінска":"Минска","жывеш":"живёшь","жыву":"живу","гомелі":"Гомеле","колькі":"сколько",
-            "табе":"тебе","гадоў":"лет","мне":"мне","дваццаць":"двадцать","размаўляеш":"говоришь",
-            "па-беларуску":"по-белорусски","ночы":"ночи","дарагая":"дорогая","сустрэчы":"встречи",
-            "заўтра":"завтра","усяго":"всего","добрага":"доброго","вам":"вам","шчаслівага":"счастливого",
-            "шляху":"пути","трымайся":"держись","усё":"всё","будзе":"будет","хвалюйся":"волнуйся",
-            "побач":"рядом","павер":"поверь","праблем":"проблем","звяртайся":"обращайся",
-            "маешся":"поживаешь","а":"а","таксама":"тоже","чуваць":"слышно","нічога":"ничего",
-            "новага":"нового","звычайна":"обычно","бачыць":"видеть","увечары":"вечером",
-            "пакуль":"пока", "о": "о", "клас": "класс"
+    const GLOBAL_WORD_BANK = [
+      { by: "вандроўка", ru: "путешествие", exampleBy: "Гэта цікавая вандроўка.", topic: "travel" },
+      { by: "кніга", ru: "книга", exampleBy: "Гэта мая любімая кніга.", topic: "general" },
+      { by: "бераг", ru: "берег", exampleBy: "Мы сядзелі на беразе ракі.", topic: "general" },
+      { by: "памяць", ru: "память", exampleBy: "Гэта засталося ў маёй памяці.", topic: "general" },
+      { by: "восень", ru: "осень", exampleBy: "Увосень дрэвы жоўкнуць.", topic: "general" },
+      { by: "каханне", ru: "любовь", exampleBy: "Каханне змяняе людзей.", topic: "general" },
+      { by: "неба", ru: "небо", exampleBy: "Сёння чыстае неба.", topic: "general" },
+      { by: "надзея", ru: "надежда", exampleBy: "Надзея дапамагае жыць.", topic: "general" },
+      { by: "зорачка", ru: "звёздочка", exampleBy: "На небе ззяе зорачка.", topic: "general" },
+      { by: "цішыня", ru: "тишина", exampleBy: "Уначы была поўная цішыня.", topic: "general" },
+      { by: "дарога", ru: "дорога", exampleBy: "Дарога была доўгая.", topic: "travel" },
+      { by: "вакно", ru: "окно", exampleBy: "Адчыні, калі ласка, вакно.", topic: "general" },
+      { by: "птушка", ru: "птица", exampleBy: "Птушка ляціць над лесам.", topic: "general" },
+      { by: "сонца", ru: "солнце", exampleBy: "Сонца свеціць ярка.", topic: "general" },
+      { by: "раніца", ru: "утро", exampleBy: "Гэта была ціхая раніца.", topic: "general" },
+      { by: "вечар", ru: "вечер", exampleBy: "Увечары мы пайшлі гуляць.", topic: "general" },
+      { by: "шлях", ru: "путь", exampleBy: "У кожнага свой шлях.", topic: "travel" },
+      { by: "свята", ru: "праздник", exampleBy: "Сёння ў нас свята.", topic: "general" },
+      { by: "дождж", ru: "дождь", exampleBy: "На вуліцы ідзе дождж.", topic: "general" },
+      { by: "хлеб", ru: "хлеб", exampleBy: "Я купіў свежы хлеб.", topic: "general" },
+      { by: "мова", ru: "язык", exampleBy: "Беларуская мова вельмі прыгожая.", topic: "general" },
+      { by: "сэрца", ru: "сердце", exampleBy: "У яго добрае сэрца.", topic: "general" },
+      { by: "вецер", ru: "ветер", exampleBy: "Сёння моцны вецер.", topic: "general" },
+      { by: "плошча", ru: "площадь", exampleBy: "Сустрэнемся на плошчы.", topic: "city" },
+      { by: "кавярня", ru: "кафе", exampleBy: "Побач адкрылася новая кавярня.", topic: "city" },
+      { by: "цягнік", ru: "поезд", exampleBy: "Цягнік прыбывае ўвечары.", topic: "travel" },
+      { by: "квіток", ru: "билет", exampleBy: "Мне патрэбны квіток да Берасця.", topic: "travel" }
+    ];
+
+    const LESSONS = [
+      {
+        id: 1,
+        location: "Менск · Плошча",
+        mapLocation: "Менск",
+        title: "Знаёмства з Алесем",
+        subtitle: "Першы крок у падарожжы: прывітанне, імя і першае простае знаёмства.",
+        topic: "greetings",
+        introWords: [
+          { by: "Прывітанне", ru: "Привет", exampleBy: "Прывітанне! Мяне завуць Алесь.", topic: "greetings" },
+          { by: "мяне завуць", ru: "меня зовут", exampleBy: "Мяне завуць Алесь.", topic: "greetings" },
+          { by: "прыемна пазнаёміцца", ru: "приятно познакомиться", exampleBy: "Прыемна пазнаёміцца!", topic: "greetings" },
+          { by: "а як цябе завуць", ru: "а как тебя зовут", exampleBy: "А як цябе завуць?", topic: "greetings" }
+        ],
+        scenes: [
+          {
+            type: "intro",
+            speaker: "Алесь",
+            avatar: "🧑",
+            textBy: "Прывітанне! Мяне завуць Алесь. Прыемна пазнаёміцца!"
+          },
+          {
+            type: "choice",
+            prompt: "Што сказаў Алесь?",
+            hint: "Абярыце правільны сэнс фразы.",
+            correct: "Привет! Меня зовут Алесь. Приятно познакомиться!",
+            options: [
+              "Привет! Меня зовут Алесь. Приятно познакомиться!",
+              "Привет! Я ищу вокзал.",
+              "Меня зовут Алесь. Мне двадцать лет.",
+              "Добрый вечер! Меня зовут Алесь."
+            ],
+            xp: 10
+          },
+          {
+            type: "choice",
+            prompt: "Як будзе па-беларуску «Привет»?",
+            hint: "Замацоўваем новае слова.",
+            correct: "Прывітанне",
+            options: ["Да пабачэння", "Прывітанне", "Кавярня", "Цягнік"],
+            xp: 10
+          },
+          {
+            type: "builder",
+            prompt: "Складзіце фразу: «Мяне завуць Алесь»",
+            hint: "Націскайце на словы ў правільным парадку.",
+            correctTokens: ["Мяне", "завуць", "Алесь"],
+            bankTokens: ["Алесь", "завуць", "Мяне"],
+            xp: 14
+          },
+          {
+            type: "input",
+            prompt: "Адкажыце Алесю: як вас завуць?",
+            hint: "Напрыклад: Мяне завуць Аня",
+            answerType: "name",
+            correctExample: "Мяне завуць Аня",
+            xp: 18
+          }
+        ]
+      },
+      {
+        id: 2,
+        location: "Менск · Кавярня",
+        mapLocation: "Кавярня",
+        title: "Размова ў кавярні",
+        subtitle: "Вы ўжо пазнаёміліся. Цяпер Алесь пытаецца, адкуль вы і як вашы справы.",
+        topic: "city",
+        introWords: [
+          { by: "як справы", ru: "как дела", exampleBy: "Прывітанне! Як справы?", topic: "greetings" },
+          { by: "добра", ru: "хорошо", exampleBy: "У мяне ўсё добра.", topic: "greetings" },
+          { by: "я з", ru: "я из", exampleBy: "Я з Менска.", topic: "city" },
+          { by: "дзякуй", ru: "спасибо", exampleBy: "Добра, дзякуй!", topic: "greetings" }
+        ],
+        scenes: [
+          {
+            type: "intro",
+            speaker: "Алесь",
+            avatar: "☕",
+            textBy: "Як справы? Я з Менска. А адкуль ты?"
+          },
+          {
+            type: "choice",
+            prompt: "Што значыць «Як справы?»",
+            hint: "Гэта вельмі частае пытанне.",
+            correct: "Как дела?",
+            options: ["Как тебя зовут?", "Как дела?", "Откуда ты?", "Сколько тебе лет?"],
+            xp: 10
+          },
+          {
+            type: "choice",
+            prompt: "Што значыць «Я з Менска»?",
+            hint: "Падумайце пра канструкцыю «Я з…»",
+            correct: "Я из Минска",
+            options: ["Я живу в Минске", "Я люблю Минск", "Я из Минска", "Я еду в Минск"],
+            xp: 10
+          },
+          {
+            type: "builder",
+            prompt: "Складзіце адказ: «Добра, дзякуй»",
+            hint: "Кароткі натуральны адказ на «Як справы?»",
+            correctTokens: ["Добра", ",", "дзякуй"],
+            bankTokens: ["дзякуй", "Добра", ","],
+            xp: 14
+          },
+          {
+            type: "input",
+            prompt: "Адкажыце: адкуль вы?",
+            hint: "Напрыклад: Я з Гомеля",
+            answerType: "city",
+            correctExample: "Я з Гомеля",
+            xp: 18
+          }
+        ]
+      },
+      {
+        id: 3,
+        location: "Менск · Вакзал",
+        mapLocation: "Вакзал",
+        title: "Дарога далей",
+        subtitle: "На вакзале трэба зразумець простыя фразы і сказаць, колькі вам гадоў.",
+        topic: "travel",
+        introWords: [
+          { by: "вакзал", ru: "вокзал", exampleBy: "Мы прыйшлі на вакзал.", topic: "travel" },
+          { by: "куды", ru: "куда", exampleBy: "Куды вы едзеце?", topic: "travel" },
+          { by: "мне ... гадоў", ru: "мне ... лет", exampleBy: "Мне дваццаць пяць гадоў.", topic: "greetings" },
+          { by: "да пабачэння", ru: "до свидания", exampleBy: "Да пабачэння і шчаслівай дарогі!", topic: "travel" }
+        ],
+        scenes: [
+          {
+            type: "intro",
+            speaker: "Правадырка на вакзале",
+            avatar: "🚉",
+            textBy: "Добры дзень! Куды вы едзеце? І колькі вам гадоў?"
+          },
+          {
+            type: "choice",
+            prompt: "Што значыць «Куды вы едзеце?»",
+            hint: "Пытанне пра напрамак.",
+            correct: "Куда вы едете?",
+            options: [
+              "Когда вы едете?",
+              "Откуда вы приехали?",
+              "Куда вы едете?",
+              "Где ваш билет?"
+            ],
+            xp: 10
+          },
+          {
+            type: "choice",
+            prompt: "Як будзе па-беларуску «До свидания»?",
+            hint: "Развітальная фраза.",
+            correct: "Да пабачэння",
+            options: ["Прывітанне", "Добра", "Да пабачэння", "Мне гадоў"],
+            xp: 10
+          },
+          {
+            type: "builder",
+            prompt: "Складзіце фразу: «Мне 25 гадоў»",
+            hint: "Лічбу пакідаем у выглядзе ліку.",
+            correctTokens: ["Мне", "25", "гадоў"],
+            bankTokens: ["25", "гадоў", "Мне"],
+            xp: 14
+          },
+          {
+            type: "input",
+            prompt: "Адкажыце: колькі вам гадоў?",
+            hint: "Напрыклад: Мне 25 гадоў",
+            answerType: "age",
+            correctExample: "Мне 25 гадоў",
+            xp: 18
+          }
+        ]
+      }
+    ];
+
+    // =========================
+    // STATE
+    // =========================
+
+    const SAVE_KEY = "mova_vandrounik_v2";
+
+    const state = {
+      xp: 0,
+      currentLessonId: 1,
+      completedLessons: [],
+      unlockedWords: [],
+      lessonBest: {},
+      streak: 1,
+      activeScreen: "home",
+      dailyWordIndex: 0,
+
+      playing: {
+        lessonId: null,
+        stepIndex: 0,
+        errors: [],
+        earnedXp: 0,
+        phase: "idle",
+        builderAnswer: []
+      }
+    };
+
+    // =========================
+    // UTILS
+    // =========================
+
+    function normalize(str) {
+      return String(str)
+        .toLowerCase()
+        .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?«»"']/g, "")
+        .replace(/[’']/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getRank(xp) {
+      if (xp >= 220) return "Суразмоўца";
+      if (xp >= 120) return "Вандроўнік";
+      if (xp >= 50) return "Пачатковец";
+      return "Навічок";
+    }
+
+    function getLessonById(id) {
+      return LESSONS.find(l => l.id === id);
+    }
+
+    function isLessonUnlocked(lessonId) {
+      return lessonId === 1 || state.completedLessons.includes(lessonId - 1) || lessonId <= state.currentLessonId;
+    }
+
+    function uniqueWords(words) {
+      const map = new Map();
+      words.forEach(w => {
+        map.set(w.by + "::" + w.ru, w);
+      });
+      return [...map.values()];
+    }
+
+    function speak(text) {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "be-BY";
+        u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function chooseRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // =========================
+    // SAVE / LOAD
+    // =========================
+
+    function saveState() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        state.dailyWordIndex = Math.floor(Math.random() * GLOBAL_WORD_BANK.length);
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        Object.assign(state, parsed);
+        if (typeof state.dailyWordIndex !== "number") {
+          state.dailyWordIndex = Math.floor(Math.random() * GLOBAL_WORD_BANK.length);
+        }
+      } catch (e) {
+        state.dailyWordIndex = Math.floor(Math.random() * GLOBAL_WORD_BANK.length);
+      }
+    }
+
+    // =========================
+    // WORD / DAILY WORD
+    // =========================
+
+    function unlockWords(words) {
+      words.forEach(word => {
+        const exists = state.unlockedWords.find(w => w.by === word.by && w.ru === word.ru);
+        if (!exists) state.unlockedWords.push(word);
+      });
+      state.unlockedWords = uniqueWords(state.unlockedWords);
+    }
+
+    function refreshDailyWord(forceRandom = false) {
+      if (forceRandom) {
+        state.dailyWordIndex = Math.floor(Math.random() * GLOBAL_WORD_BANK.length);
+        saveState();
+      }
+      const word = GLOBAL_WORD_BANK[state.dailyWordIndex];
+      document.getElementById("dailyWordBy").textContent = word.by;
+      document.getElementById("dailyWordRu").textContent = word.ru;
+      document.getElementById("dailyWordExample").textContent = word.exampleBy;
+      document.getElementById("dailySpeakBtn").onclick = () => speak(word.by + ". " + word.exampleBy);
+    }
+
+    // =========================
+    // UI NAVIGATION
+    // =========================
+
+    function showScreen(screen) {
+      state.activeScreen = screen;
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById("screen-" + screen).classList.add("active");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.screen === screen);
+      });
+
+      if (screen === "home") renderHome();
+      if (screen === "levels") renderLevels();
+      if (screen === "dictionary") renderDictionary();
+      if (screen === "progress") renderProgress();
+
+      saveState();
+    }
+
+    // =========================
+    // RENDER GLOBAL
+    // =========================
+
+    function renderHUD() {
+      const currentLesson = getLessonById(state.currentLessonId) || LESSONS[0];
+      document.getElementById("hudXp").textContent = state.xp;
+      document.getElementById("hudLocation").textContent = currentLesson.mapLocation || "Менск";
+      document.getElementById("hudLearned").textContent = state.unlockedWords.length;
+    }
+
+    function renderHome() {
+      renderHUD();
+      refreshDailyWord();
+
+      document.getElementById("homeCurrentLevel").textContent = state.currentLessonId;
+      document.getElementById("homeCompletedLevels").textContent = state.completedLessons.length;
+      document.getElementById("homeRank").textContent = getRank(state.xp);
+      document.getElementById("homeStreak").textContent = state.streak;
+
+      const latestWords = state.unlockedWords.slice(-6);
+      const unlockedWordsEl = document.getElementById("homeUnlockedWords");
+
+      if (!latestWords.length) {
+        unlockedWordsEl.innerHTML = "Пакуль вы не адкрылі словы. Прайдзіце першы ўзровень, каб пачаць свой слоўнік.";
+      } else {
+        unlockedWordsEl.innerHTML = latestWords.map(w => `
+          <span class="badge">${w.by} → ${w.ru}</span>
+        `).join("");
+      }
+
+      const continueBtn = document.getElementById("continueBtn");
+      continueBtn.onclick = () => startLesson(state.currentLessonId);
+
+      const stop2 = document.getElementById("mapStop2");
+      const stop3 = document.getElementById("mapStop3");
+
+      stop2.className = "stop " + (state.completedLessons.includes(1) ? "done" : state.currentLessonId === 2 ? "current" : "");
+      stop3.className = "stop " + (state.completedLessons.includes(2) ? "done" : state.currentLessonId === 3 ? "current" : "");
+    }
+
+    function renderLevels() {
+      renderHUD();
+      const wrap = document.getElementById("levelsList");
+      wrap.innerHTML = "";
+
+      LESSONS.forEach(lesson => {
+        const unlocked = isLessonUnlocked(lesson.id);
+        const completed = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBest[lesson.id];
+        const el = document.createElement("div");
+        el.className = "lesson-item" + (unlocked ? "" : " locked");
+
+        el.innerHTML = `
+          <div>
+            <div class="lesson-title">${lesson.id}. ${lesson.title}</div>
+            <div class="lesson-meta">${lesson.location} · ${lesson.subtitle}</div>
+            <div style="margin-top:6px;">
+              ${completed ? '<span class="badge">✅ Пройдзены</span>' : ''}
+              ${best ? `<span class="badge">⭐ ${best.stars}/3</span>` : ''}
+              <span class="badge">📍 ${lesson.location}</span>
+            </div>
+          </div>
+          <div>
+            <button class="btn ${unlocked ? 'btn-primary' : 'btn-secondary'}" ${unlocked ? '' : 'disabled'}>
+              ${completed ? 'Прайсці зноў' : unlocked ? 'Пачаць' : 'Закрыта'}
+            </button>
+          </div>
+        `;
+
+        el.querySelector("button").onclick = () => {
+          if (unlocked) startLesson(lesson.id);
         };
 
-        let state = {
-            level: 1, xp: 0, taskIndex: 0, tasks: [],
-            currentWord: null, currentStep: null, answered: false,
-            errorsThisLevel: [], isRetryingErrors: false, isDialogueMode: false
+        wrap.appendChild(el);
+      });
+    }
+
+    function renderDictionary(filter = "all") {
+      renderHUD();
+
+      document.querySelectorAll(".tag").forEach(t => {
+        t.classList.toggle("active", t.dataset.filter === filter);
+      });
+
+      const content = document.getElementById("dictionaryContent");
+
+      let words = state.unlockedWords.slice();
+
+      if (filter === "greetings") words = words.filter(w => w.topic === "greetings");
+      if (filter === "city") words = words.filter(w => w.topic === "city");
+      if (filter === "travel") words = words.filter(w => w.topic === "travel");
+      if (filter === "learned") words = words.slice();
+
+      words = uniqueWords(words);
+
+      if (!words.length) {
+        content.innerHTML = `<div class="empty">Пакуль тут пусто. Адкрыйце першыя словы ў падарожжы.</div>`;
+        return;
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "cards-grid";
+
+      words.forEach((word, index) => {
+        const card = document.createElement("div");
+        card.className = "word-card";
+        card.innerHTML = `
+          <div class="word-card-inner">
+            <div class="word-card-face">
+              <div>
+                <div class="word-main">${word.by}</div>
+                <div class="tiny" style="margin-top:8px;">Націсніце, каб убачыць пераклад</div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tiny">${word.topic || "слова"}</span>
+                <button class="speaker-btn" title="Паслухаць">🔊</button>
+              </div>
+            </div>
+            <div class="word-card-face word-card-back">
+              <div>
+                <div class="word-main">${word.ru}</div>
+                <div class="word-example" style="margin-top:8px;">${word.exampleBy || ""}</div>
+              </div>
+              <div class="tiny">Беларускае слова: ${word.by}</div>
+            </div>
+          </div>
+        `;
+        card.onclick = (e) => {
+          if (e.target.classList.contains("speaker-btn")) return;
+          card.classList.toggle("flipped");
         };
+        card.querySelector(".speaker-btn").onclick = (e) => {
+          e.stopPropagation();
+          speak(word.by + ". " + (word.exampleBy || ""));
+        };
+        grid.appendChild(card);
+      });
 
-        function saveState() { localStorage.setItem('mova_save_v9', JSON.stringify({ level: state.level, xp: state.xp })); }
-        function loadState() {
-            const saved = localStorage.getItem('mova_save_v9');
-            if (saved) { try { const p = JSON.parse(saved); state.level = p.level || 1; state.xp = p.xp || 0; } catch(e){} }
-        }
+      content.innerHTML = "";
+      content.appendChild(grid);
+    }
 
-        function speak(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const u = new SpeechSynthesisUtterance(text);
-                u.lang = 'be-BY'; u.rate = 0.85;
-                window.speechSynthesis.speak(u);
-            }
-        }
+    function renderProgress() {
+      renderHUD();
+      document.getElementById("progressXp").textContent = state.xp;
+      document.getElementById("progressRank").textContent = getRank(state.xp);
+      document.getElementById("progressLevels").textContent = state.completedLessons.length;
+      document.getElementById("progressWords").textContent = state.unlockedWords.length;
+    }
 
-        let audioCtx = null;
-        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
-        function playCorrectSound() {
-            initAudio();
-            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
-            o.connect(g); g.connect(audioCtx.destination); o.type = 'sine';
-            o.frequency.setValueAtTime(660, audioCtx.currentTime);
-            o.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1);
-            g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-            o.start(); o.stop(audioCtx.currentTime + 0.3);
-        }
-        function playWrongSound() {
-            initAudio();
-            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
-            o.connect(g); g.connect(audioCtx.destination); o.type = 'square';
-            o.frequency.setValueAtTime(220, audioCtx.currentTime);
-            o.frequency.setValueAtTime(150, audioCtx.currentTime + 0.15);
-            g.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-            o.start(); o.stop(audioCtx.currentTime + 0.35);
-        }
+    // =========================
+    // PLAY LESSON
+    // =========================
 
-        function animateCard(type) {
-            const card = document.getElementById('gameCard');
-            card.classList.add(type);
-            setTimeout(() => card.classList.remove(type), 400);
-        }
+    function startLesson(lessonId) {
+      const lesson = getLessonById(lessonId);
+      if (!lesson || !isLessonUnlocked(lessonId)) return;
 
-        function renderKeyboard() {
-            const kb = document.getElementById('keyboard');
-            kb.innerHTML = '';
-            BELARUSIAN_KEYS.forEach(k => {
-                const btn = document.createElement('button');
-                btn.className = 'key' + (k === '’' ? ' key-special' : '');
-                btn.textContent = k;
-                btn.onclick = () => {
-                    const inp = document.getElementById('textInput');
-                    const start = inp.selectionStart || inp.value.length;
-                    inp.value = inp.value.slice(0, start) + k + inp.value.slice(start);
-                    inp.focus();
-                    inp.setSelectionRange(start + k.length, start + k.length);
-                };
-                kb.appendChild(btn);
+      state.playing.lessonId = lessonId;
+      state.playing.stepIndex = 0;
+      state.playing.errors = [];
+      state.playing.earnedXp = 0;
+      state.playing.phase = "playing";
+      state.playing.builderAnswer = [];
+
+      unlockWords(lesson.introWords);
+
+      showScreen("play");
+      renderPlay();
+    }
+
+    function renderPlay() {
+      renderHUD();
+
+      const lesson = getLessonById(state.playing.lessonId);
+      if (!lesson) return;
+
+      document.getElementById("playBreadcrumbs").textContent = lesson.location;
+      document.getElementById("playTitle").textContent = lesson.title;
+      document.getElementById("playSubtitle").textContent = lesson.subtitle;
+
+      const total = lesson.scenes.length;
+      const index = state.playing.stepIndex;
+      const progress = Math.round((index / total) * 100);
+
+      document.getElementById("lessonProgress").style.width = progress + "%";
+      document.getElementById("progressText").textContent = `Крок ${Math.min(index + 1, total)} з ${total}`;
+
+      const content = document.getElementById("playContent");
+      content.innerHTML = "";
+
+      if (index >= total) {
+        renderLessonEnd(content, lesson);
+        return;
+      }
+
+      const step = lesson.scenes[index];
+
+      if (step.type === "intro") renderIntroStep(content, lesson, step);
+      if (step.type === "choice") renderChoiceStep(content, lesson, step);
+      if (step.type === "builder") renderBuilderStep(content, lesson, step);
+      if (step.type === "input") renderInputStep(content, lesson, step);
+    }
+
+    function tokenizeClickable(text) {
+      const tokens = text.match(/[\wа-яёўі’'-]+|[^\s\w]/gi) || [];
+      return tokens;
+    }
+
+    function renderIntroStep(container, lesson, step) {
+      const box = document.createElement("div");
+
+      box.innerHTML = `
+        <div class="character">
+          <div class="avatar">${step.avatar || "🧑"}</div>
+          <div class="speech">
+            <div class="name">${step.speaker}</div>
+            <div class="text" id="introText"></div>
+            <div class="hint-box" id="introHint">Націскайце на словы, каб убачыць пераклад.</div>
+          </div>
+        </div>
+
+        <div class="card" style="background:#fffaf3; border-radius:18px; border:1px solid #ebdcc3;">
+          <h3 style="margin-top:0;">Новыя словы гэтай сцэны</h3>
+          <div id="introWordsList"></div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="introSpeak">🔊 Паслухаць фразу</button>
+          <button class="btn btn-primary" id="introNext">Далей</button>
+        </div>
+      `;
+
+      container.appendChild(box);
+
+      const introText = document.getElementById("introText");
+      const hint = document.getElementById("introHint");
+
+      tokenizeClickable(step.textBy).forEach(token => {
+        if (/^[\wа-яёўі’'-]+$/i.test(token)) {
+          const chip = document.createElement("span");
+          chip.className = "word-chip";
+          chip.textContent = token;
+          chip.onclick = () => {
+            const found = findTranslationForToken(token, lesson);
+            hint.textContent = found ? `${token} → ${found}` : `${token} → пераклад пакуль не знойдзены`;
+          };
+          introText.appendChild(chip);
+          introText.appendChild(document.createTextNode(" "));
+        } else {
+          introText.appendChild(document.createTextNode(token + " "));
+        }
+      });
+
+      const list = document.getElementById("introWordsList");
+      list.innerHTML = lesson.introWords.map(w => `
+        <span class="badge">${w.by} → ${w.ru}</span>
+      `).join("");
+
+      document.getElementById("introSpeak").onclick = () => speak(step.textBy);
+      document.getElementById("introNext").onclick = nextPlayStep;
+    }
+
+    function findTranslationForToken(token, lesson) {
+      const all = uniqueWords([...lesson.introWords, ...state.unlockedWords, ...GLOBAL_WORD_BANK]);
+      const norm = normalize(token);
+      const exact = all.find(w => normalize(w.by) === norm);
+      if (exact) return exact.ru;
+
+      // Try partial phrase matching
+      const partial = all.find(w => normalize(w.by).includes(norm) || norm.includes(normalize(w.by)));
+      return partial ? partial.ru : null;
+    }
+
+    function renderChoiceStep(container, lesson, step) {
+      const box = document.createElement("div");
+      box.className = "exercise-box";
+      box.innerHTML = `
+        <div class="exercise-title">${step.prompt}</div>
+        <div class="muted">${step.hint || ""}</div>
+        <div class="options" id="choiceOptions"></div>
+        <div class="feedback" id="choiceFeedback"></div>
+      `;
+      container.appendChild(box);
+
+      const optionsWrap = document.getElementById("choiceOptions");
+      shuffle(step.options).forEach(option => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = option;
+        btn.onclick = () => {
+          document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
+
+          const feedback = document.getElementById("choiceFeedback");
+          if (normalize(option) === normalize(step.correct)) {
+            btn.classList.add("correct");
+            feedback.className = "feedback ok";
+            feedback.textContent = `✅ Правільна! +${step.xp} XP`;
+            state.xp += step.xp;
+            state.playing.earnedXp += step.xp;
+          } else {
+            btn.classList.add("wrong");
+            feedback.className = "feedback bad";
+            feedback.textContent = `❌ Няправільна. Правільны адказ: ${step.correct}`;
+            state.playing.errors.push(step.prompt);
+            [...optionsWrap.children].forEach(child => {
+              if (normalize(child.textContent) === normalize(step.correct)) child.classList.add("correct");
             });
-        }
+          }
+          saveState();
+          renderHUD();
+          setTimeout(nextPlayStep, 1300);
+        };
+        optionsWrap.appendChild(btn);
+      });
+    }
 
-        function shuffle(arr) { return arr.slice().sort(() => Math.random() - 0.5); }
+    function renderBuilderStep(container, lesson, step) {
+      state.playing.builderAnswer = [];
 
-        function updateHUD() {
-            document.getElementById('levelNum').textContent = state.level;
-            document.getElementById('xpNum').textContent = state.xp;
-            const total = state.tasks.length;
-            const done = state.taskIndex;
-            const progress = total ? Math.min(100, (done / total) * 100) : 0;
-            document.getElementById('xpBar').style.width = progress + '%';
-            document.getElementById('footerInfo').textContent =
-                'Заданне ' + Math.min(done + 1, total) + ' з ' + total + ' · Словы гучаць праз браўзер';
-        }
+      const box = document.createElement("div");
+      box.className = "exercise-box";
+      box.innerHTML = `
+        <div class="exercise-title">${step.prompt}</div>
+        <div class="muted">${step.hint || ""}</div>
 
-        // === НОРМАЛИЗАЦИЯ И ПРОВЕРКА ===
-        function normalize(str) {
-            return str
-                .toLowerCase()
-                .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?«»"']/g, '')
-                .replace(/[’']/g, '')
-                .replace(/\s+/g, ' ')
-                .trim();
-        }
+        <div class="builder-answer" id="builderAnswer"></div>
+        <div class="builder-bank" id="builderBank"></div>
 
-        function checkDialogueAnswer(val, step) {
-            const normVal = normalize(val);
-            if (step.checkType === 'name') {
-                // Принимаем "Мяне завуць [Имя]" с любым именем
-                return /^мяне завуць [а-яa-z]+$/.test(normVal);
-            }
-            if (step.checkType === 'age') {
-                // Принимаем "Мне [цифра] гадоў" с любым числом
-                return /^мне \d+ гадоў$/.test(normVal);
-            }
-            if (step.checkType === 'city') {
-                // Принимаем "Я з [Город]"
-                return /^я з [а-яa-z]+$/.test(normVal);
-            }
-            return false;
-        }
+        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="builderReset">Ачысціць</button>
+          <button class="btn btn-primary" id="builderCheck">Праверыць</button>
+        </div>
 
-        // === ЗАГРУЗКА ЗАДАНИЙ ===
-        function buildTasksForLevel(levelIndex) {
-            const levelData = LEVELS[levelIndex];
-            if (levelData.isDialogue) {
-                return levelData.steps.map((_, i) => ({ type: 'dialogue', stepIndex: i }));
-            }
-            const words = levelData.words;
-            const tasks = [];
-            words.forEach((w, i) => tasks.push({ type: 'choice', wordIndex: i }));
-            words.forEach((w, i) => tasks.push({ type: 'input', wordIndex: i }));
-            return tasks;
-        }
+        <div class="feedback" id="builderFeedback"></div>
+      `;
+      container.appendChild(box);
 
-        function loadTask() {
-            if (state.taskIndex >= state.tasks.length) { finishLevel(); return; }
-            const task = state.tasks[state.taskIndex];
-            state.answered = false;
-            if (task.type === 'dialogue') {
-                state.isDialogueMode = true;
-                state.currentStep = LEVELS[state.level - 1].steps[task.stepIndex];
-                state.currentWord = null;
-                renderDialogueTask(state.currentStep);
-            } else {
-                state.isDialogueMode = false;
-                state.currentWord = LEVELS[state.level - 1].words[task.wordIndex];
-                renderWordTask(task);
-            }
-        }
+      const bank = document.getElementById("builderBank");
+      const answer = document.getElementById("builderAnswer");
+      const feedback = document.getElementById("builderFeedback");
 
-        function renderWordTask(task) {
-            const word = state.currentWord;
-            document.getElementById('feedback').textContent = '';
-            document.getElementById('sentenceBox').style.display = 'none';
-            document.getElementById('dialogueBox').style.display = 'none';
-            document.getElementById('sentenceTranslation').textContent = '';
+      const renderBuilder = () => {
+        answer.innerHTML = "";
+        bank.innerHTML = "";
 
-            if (task.type === 'choice') {
-                document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
-                document.getElementById('hint').textContent = 'Выберыце пераклад на беларускую';
-                renderChoiceOptions(word, LEVELS[state.level - 1].words);
-                renderSentence(word.sentenceBy);
-            } else {
-                document.getElementById('question').innerHTML = word.ru + ' <button class="speaker-btn" onclick="speak(\'' + word.by + '\')">🔊</button>';
-                document.getElementById('hint').textContent = 'Напішыце пераклад па-беларуску';
-                renderInputArea();
-            }
-        }
-
-        function renderDialogueTask(step) {
-            document.getElementById('feedback').textContent = '';
-            document.getElementById('options').style.display = 'none';
-            document.getElementById('sentenceBox').style.display = 'none';
-            
-            const db = document.getElementById('dialogueBox');
-            db.style.display = 'block';
-            document.querySelector('.dialogue-speaker').textContent = step.speaker || 'Суразмоўца';
-            
-            const textDiv = document.getElementById('dialogueText');
-            const transDiv = document.getElementById('dialogueTranslation');
-            transDiv.textContent = '';
-            textDiv.innerHTML = '';
-            
-            // Разбиваем на слова для кликабельности
-            const tokens = step.textBy.match(/[\wа-яёўі’']+|[^\s\w]/gi) || [];
-            tokens.forEach(token => {
-                if (/^[\wа-яёўі’']+$/i.test(token)) {
-                    const chip = document.createElement('span');
-                    chip.className = 'word-chip';
-                    chip.textContent = token;
-                    chip.onclick = () => {
-                        const key = token.toLowerCase().replace(/[’']/g, "'");
-                        const translation = DICT[key] || '—';
-                        transDiv.textContent = token + ' → ' + translation;
-                        chip.classList.add('revealed');
-                    };
-                    textDiv.appendChild(chip);
-                    textDiv.appendChild(document.createTextNode(' '));
-                } else {
-                    textDiv.appendChild(document.createTextNode(token + ' '));
-                }
-            });
-
-            // Добавляем кнопку озвучки для всего диалога
-            const speakerBtn = document.createElement('button');
-            speakerBtn.className = 'speaker-btn';
-            speakerBtn.textContent = '🔊';
-            speakerBtn.style.fontSize = '1em';
-            speakerBtn.onclick = () => speak(step.textBy);
-            textDiv.appendChild(speakerBtn);
-
-            document.getElementById('question').textContent = 'Адказ';
-            document.getElementById('hint').textContent = step.hint;
-            renderInputArea();
-        }
-
-        function renderSentence(sentenceBy) {
-            if (!sentenceBy) return;
-            document.getElementById('sentenceBox').style.display = 'block';
-            const wordsDiv = document.getElementById('sentenceWords');
-            const transDiv = document.getElementById('sentenceTranslation');
-            transDiv.textContent = '';
-            wordsDiv.innerHTML = '';
-            const tokens = sentenceBy.match(/[\wа-яёўі’']+|[^\s\w]/gi) || [];
-            tokens.forEach(token => {
-                if (/^[\wа-яёўі’]+$/i.test(token)) {
-                    const chip = document.createElement('span');
-                    chip.className = 'word-chip';
-                    chip.textContent = token;
-                    chip.onclick = () => {
-                        const key = token.toLowerCase().replace(/[’']/g, "'");
-                        const translation = DICT[key] || '—';
-                        transDiv.textContent = token + ' → ' + translation;
-                        chip.classList.add('revealed');
-                    };
-                    wordsDiv.appendChild(chip);
-                    wordsDiv.appendChild(document.createTextNode(' '));
-                } else {
-                    wordsDiv.appendChild(document.createTextNode(token + ' '));
-                }
-            });
-        }
-
-        function renderChoiceOptions(word, allWords) {
-            const optionsDiv = document.getElementById('options');
-            const inputArea = document.getElementById('inputArea');
-            optionsDiv.style.display = 'flex';
-            inputArea.style.display = 'none';
-            const others = allWords.filter(w => w.by !== word.by).map(w => w.by);
-            const opts = shuffle([word.by, ...shuffle(others).slice(0, 3)]);
-            optionsDiv.innerHTML = '';
-            opts.forEach(opt => {
-                const btn = document.createElement('button');
-                btn.className = 'option-btn';
-                btn.textContent = opt;
-                btn.onclick = () => handleChoice(btn, opt, word.by);
-                optionsDiv.appendChild(btn);
-            });
-        }
-
-        function renderInputArea() {
-            const optionsDiv = document.getElementById('options');
-            const inputArea = document.getElementById('inputArea');
-            optionsDiv.style.display = 'none';
-            inputArea.style.display = 'flex';
-            const inp = document.getElementById('textInput');
-            inp.value = '';
-            inp.disabled = false;
-            document.getElementById('submitBtn').disabled = false;
-            document.getElementById('revealBtn').disabled = false;
-            inp.focus();
-        }
-
-        function registerError(item) {
-            const id = item.ru || item.textBy;
-            if (!state.errorsThisLevel.find(w => (w.ru || w.textBy) === id)) {
-                state.errorsThisLevel.push(item);
-            }
-        }
-
-        function handleChoice(btn, chosen, correct) {
-            if (state.answered) return;
-            state.answered = true;
-            document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
-            if (normalize(chosen) === normalize(correct)) {
-                btn.classList.add('correct');
-                document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
-                document.getElementById('feedback').style.color = '#28a745';
-                playCorrectSound(); animateCard('bounce');
-                state.xp += XP_PER_CORRECT;
-            } else {
-                btn.classList.add('wrong');
-                document.getElementById('feedback').textContent = '❌ Няправільна. Правільны адказ: ' + correct;
-                document.getElementById('feedback').style.color = '#dc3545';
-                playWrongSound(); animateCard('shake');
-                registerError(state.currentWord);
-            }
-            saveState(); updateHUD();
-            setTimeout(nextTask, 1500);
-        }
-
-        function handleInputSubmit() {
-            if (state.answered) return;
-            const inp = document.getElementById('textInput');
-            const val = inp.value.trim();
-            if (!val) return;
-            state.answered = true;
-            inp.disabled = true;
-            document.getElementById('submitBtn').disabled = true;
-            document.getElementById('revealBtn').disabled = true;
-
-            let isCorrect = false;
-            let correctDisplay = '';
-
-            if (state.isDialogueMode) {
-                isCorrect = checkDialogueAnswer(val, state.currentStep);
-                correctDisplay = state.currentStep.correctExample;
-            } else {
-                const correct = state.currentWord.by;
-                isCorrect = (normalize(val) === normalize(correct));
-                correctDisplay = correct;
-            }
-
-            if (isCorrect) {
-                document.getElementById('feedback').textContent = '✅ Правільна! +' + XP_PER_CORRECT + ' XP';
-                document.getElementById('feedback').style.color = '#28a745';
-                playCorrectSound(); animateCard('bounce');
-                state.xp += XP_PER_CORRECT;
-            } else {
-                document.getElementById('feedback').textContent = '❌ Няправільна. Прыклад: ' + correctDisplay;
-                document.getElementById('feedback').style.color = '#dc3545';
-                playWrongSound(); animateCard('shake');
-                registerError(state.isDialogueMode ? state.currentStep : state.currentWord);
-            }
-            saveState(); updateHUD();
-            setTimeout(nextTask, 1500);
-        }
-
-        function revealAnswer() {
-            if (state.answered) return;
-            state.answered = true;
-            const displayAnswer = state.isDialogueMode ? state.currentStep.correctExample : state.currentWord.by;
-            document.getElementById('textInput').value = displayAnswer;
-            document.getElementById('textInput').disabled = true;
-            document.getElementById('submitBtn').disabled = true;
-            document.getElementById('revealBtn').disabled = true;
-            document.getElementById('feedback').textContent = 'Адказ: ' + displayAnswer;
-            document.getElementById('feedback').style.color = '#888';
-            registerError(state.isDialogueMode ? state.currentStep : state.currentWord);
-            saveState();
-            setTimeout(nextTask, 1500);
-        }
-
-        function nextTask() {
-            state.taskIndex++;
-            updateHUD();
-            loadTask();
-        }
-
-        function finishLevel() {
-            const total = state.tasks.length;
-            const errors = state.errorsThisLevel.length;
-            let stars = 3;
-            if (errors >= 1) stars = 2;
-            if (errors >= 3) stars = 1;
-            document.getElementById('starsDisplay').querySelectorAll('.star').forEach((el, i) => {
-                el.classList.toggle('filled', i < stars);
-            });
-            document.getElementById('levelStats').textContent =
-                'Без памылак: ' + (total - errors) + ' з ' + total + '. Памылак: ' + errors + '.';
-            document.getElementById('levelCompleteOverlay').classList.remove('hidden');
-
-            const btn = document.getElementById('nextLevelBtn');
-            if (errors > 0) {
-                btn.textContent = 'Выправіць памылкі';
-                btn.onclick = () => {
-                    document.getElementById('levelCompleteOverlay').classList.add('hidden');
-                    showErrorOverlay();
-                };
-            } else {
-                btn.textContent = 'Далей';
-                btn.onclick = () => {
-                    document.getElementById('levelCompleteOverlay').classList.add('hidden');
-                    goToNextLevel();
-                };
-            }
-            saveState();
-        }
-
-        function showErrorOverlay() {
-            const list = document.getElementById('errorList');
-            list.innerHTML = '';
-            state.errorsThisLevel.forEach(w => {
-                const li = document.createElement('li');
-                li.textContent = (w.ru || 'Дыялог') + ' → ' + (w.by || w.correctExample);
-                list.appendChild(li);
-            });
-            document.getElementById('errorOverlay').classList.remove('hidden');
-        }
-
-        function retryErrors() {
-            document.getElementById('errorOverlay').classList.add('hidden');
-            const errorItems = state.errorsThisLevel.slice();
-            const retryTasks = [];
-            errorItems.forEach(item => {
-                if (item.checkType) {
-                    // Это шаг диалога
-                    const levelData = LEVELS[state.level - 1];
-                    const idx = levelData.steps.findIndex(x => x.checkType === item.checkType);
-                    if (idx >= 0) retryTasks.push({ type: 'dialogue', stepIndex: idx });
-                } else {
-                    // Это слово
-                    const idx = LEVELS[state.level - 1].words.findIndex(x => x.ru === item.ru);
-                    if (idx >= 0) {
-                        retryTasks.push({ type: 'choice', wordIndex: idx });
-                        retryTasks.push({ type: 'input', wordIndex: idx });
-                    }
-                }
-            });
-            if (retryTasks.length === 0) return;
-            state.tasks = retryTasks;
-            state.taskIndex = 0;
-            state.errorsThisLevel = [];
-            state.isRetryingErrors = true;
-            updateHUD();
-            loadTask();
-        }
-
-        function goToNextLevel() {
-            if (state.level < LEVELS.length) {
-                state.level++;
-                state.tasks = buildTasksForLevel(state.level - 1);
-                state.taskIndex = 0;
-                state.errorsThisLevel = [];
-                state.isRetryingErrors = false;
-                document.getElementById('levelNum').textContent = state.level;
-                saveState();
-                updateHUD();
-                loadTask();
-            } else {
-                document.getElementById('levelCompleteOverlay').classList.add('hidden');
-                alert('🎉 Вы прайшлі ўсе ўзроўні блока «Прывітанні»!');
-            }
-        }
-
-        document.getElementById('submitBtn').onclick = handleInputSubmit;
-        document.getElementById('revealBtn').onclick = revealAnswer;
-        document.getElementById('textInput').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') handleInputSubmit();
+        state.playing.builderAnswer.forEach((token, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "token-btn";
+          btn.textContent = token;
+          btn.onclick = () => {
+            state.playing.builderAnswer.splice(idx, 1);
+            renderBuilder();
+          };
+          answer.appendChild(btn);
         });
-        document.getElementById('retryErrorsBtn').onclick = retryErrors;
 
-        function init() {
-            loadState();
-            if (state.level > LEVELS.length) state.level = 1;
-            state.tasks = buildTasksForLevel(state.level - 1);
-            state.taskIndex = 0;
-            state.errorsThisLevel = [];
-            updateHUD();
-            renderKeyboard();
-            loadTask();
+        step.bankTokens.forEach((token, idx) => {
+          const usedCount = state.playing.builderAnswer.filter(x => x === token).length;
+          const totalCount = step.bankTokens.filter(x => x === token).length;
+          if (usedCount >= totalCount) return;
+
+          const btn = document.createElement("button");
+          btn.className = "token-btn";
+          btn.textContent = token;
+          btn.onclick = () => {
+            state.playing.builderAnswer.push(token);
+            renderBuilder();
+          };
+          bank.appendChild(btn);
+        });
+      };
+
+      renderBuilder();
+
+      document.getElementById("builderReset").onclick = () => {
+        state.playing.builderAnswer = [];
+        feedback.textContent = "";
+        renderBuilder();
+      };
+
+      document.getElementById("builderCheck").onclick = () => {
+        const user = state.playing.builderAnswer.join(" ").replace(/\s+,/g, ",");
+        const correct = step.correctTokens.join(" ").replace(/\s+,/g, ",");
+
+        if (normalize(user) === normalize(correct)) {
+          feedback.className = "feedback ok";
+          feedback.textContent = `✅ Правільна! +${step.xp} XP`;
+          state.xp += step.xp;
+          state.playing.earnedXp += step.xp;
+          saveState();
+          renderHUD();
+          setTimeout(nextPlayStep, 1300);
+        } else {
+          feedback.className = "feedback bad";
+          feedback.textContent = `❌ Пакуль не зусім так. Правільна: ${correct}`;
+          state.playing.errors.push(step.prompt);
+          saveState();
+          setTimeout(nextPlayStep, 1500);
         }
-        init();
-    </script>
+      };
+    }
+
+    function renderInputStep(container, lesson, step) {
+      const box = document.createElement("div");
+      box.className = "exercise-box";
+      box.innerHTML = `
+        <div class="exercise-title">${step.prompt}</div>
+        <div class="muted">${step.hint || ""}</div>
+
+        <div class="input-area">
+          <input type="text" id="userInput" placeholder="Напішыце па-беларуску..." autocomplete="off" />
+          <div class="keyboard" id="keyboard"></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-secondary" id="showExampleBtn">Паказаць прыклад</button>
+            <button class="btn btn-primary" id="checkInputBtn">Праверыць</button>
+          </div>
+        </div>
+
+        <div class="feedback" id="inputFeedback"></div>
+      `;
+      container.appendChild(box);
+
+      renderKeyboard();
+
+      const input = document.getElementById("userInput");
+      const feedback = document.getElementById("inputFeedback");
+      input.focus();
+
+      document.getElementById("showExampleBtn").onclick = () => {
+        input.value = step.correctExample;
+        feedback.className = "feedback mid";
+        feedback.textContent = "Прыклад паказаны. Паспрабуйце запомніць форму.";
+      };
+
+      document.getElementById("checkInputBtn").onclick = () => {
+        const val = input.value.trim();
+        if (!val) return;
+
+        const result = checkInputAnswer(val, step.answerType);
+
+        if (result === "correct") {
+          feedback.className = "feedback ok";
+          feedback.textContent = `✅ Выдатна! +${step.xp} XP`;
+          state.xp += step.xp;
+          state.playing.earnedXp += step.xp;
+          saveState();
+          renderHUD();
+          setTimeout(nextPlayStep, 1300);
+        } else if (result === "almost") {
+          feedback.className = "feedback mid";
+          feedback.textContent = `🟡 Амаль правільна. Паспрабуйце яшчэ раз або арыентуйцеся на прыклад: ${step.correctExample}`;
+        } else {
+          feedback.className = "feedback bad";
+          feedback.textContent = `❌ Няправільна. Прыклад: ${step.correctExample}`;
+          state.playing.errors.push(step.prompt);
+          saveState();
+          setTimeout(nextPlayStep, 1500);
+        }
+      };
+
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter") document.getElementById("checkInputBtn").click();
+      });
+    }
+
+    function renderKeyboard() {
+      const kb = document.getElementById("keyboard");
+      kb.innerHTML = "";
+      BELARUSIAN_KEYS.forEach(k => {
+        const btn = document.createElement("button");
+        btn.className = "key";
+        btn.textContent = k;
+        btn.onclick = () => {
+          const inp = document.getElementById("userInput");
+          const start = inp.selectionStart || inp.value.length;
+          inp.value = inp.value.slice(0, start) + k + inp.value.slice(start);
+          inp.focus();
+          inp.setSelectionRange(start + k.length, start + k.length);
+        };
+        kb.appendChild(btn);
+      });
+    }
+
+    function checkInputAnswer(value, type) {
+      const norm = normalize(value);
+
+      if (type === "name") {
+        if (/^мяне завуць [а-яёіўa-z-]+$/i.test(norm)) return "correct";
+        if (norm.startsWith("мяне завуць")) return "almost";
+        return "wrong";
+      }
+
+      if (type === "city") {
+        if (/^я з [а-яёіўa-z-]+$/i.test(norm)) return "correct";
+        if (norm.startsWith("я з")) return "almost";
+        return "wrong";
+      }
+
+      if (type === "age") {
+        if (/^мне \d+ гадоў$/i.test(norm)) return "correct";
+        if (norm.startsWith("мне") && norm.includes("гадоў")) return "almost";
+        return "wrong";
+      }
+
+      return "wrong";
+    }
+
+    function nextPlayStep() {
+      state.playing.stepIndex++;
+      saveState();
+      renderPlay();
+    }
+
+    function renderLessonEnd(container, lesson) {
+      const errors = state.playing.errors.length;
+      let stars = 3;
+      if (errors >= 2) stars = 2;
+      if (errors >= 4) stars = 1;
+
+      if (!state.completedLessons.includes(lesson.id)) {
+        state.completedLessons.push(lesson.id);
+      }
+
+      state.lessonBest[lesson.id] = {
+        stars: Math.max(stars, state.lessonBest[lesson.id]?.stars || 0),
+        xp: Math.max(state.playing.earnedXp, state.lessonBest[lesson.id]?.xp || 0)
+      };
+
+      if (state.currentLessonId <= lesson.id && lesson.id < LESSONS.length) {
+        state.currentLessonId = lesson.id + 1;
+      }
+
+      saveState();
+      renderHUD();
+
+      const starsHtml = [1,2,3].map(i => `<span class="${i <= stars ? 'filled' : ''}">★</span>`).join("");
+
+      container.innerHTML = `
+        <div class="level-end">
+          <div class="stars">${starsHtml}</div>
+          <h2>Узровень завершаны!</h2>
+          <p class="muted">
+            Вы прайшлі лакацыю <b>${lesson.location}</b> і атрымалі <b>${state.playing.earnedXp} XP</b>.
+          </p>
+          <p class="muted">
+            Памылак у гэтым праходжанні: <b>${errors}</b>
+          </p>
+          <div style="margin:14px 0;">
+            ${lesson.introWords.map(w => `<span class="badge">+ ${w.by}</span>`).join(" ")}
+          </div>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+            <button class="btn btn-secondary" onclick="showScreen('home')">На галоўную</button>
+            <button class="btn btn-primary" onclick="${lesson.id < LESSONS.length ? `startLesson(${lesson.id + 1})` : `showScreen('levels')`}">
+              ${lesson.id < LESSONS.length ? 'Наступная лакацыя' : 'Да спісу ўзроўняў'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================
+    // EVENTS
+    // =========================
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => showScreen(btn.dataset.screen));
+    });
+
+    document.getElementById("newDailyWordBtn").onclick = () => refreshDailyWord(true);
+
+    document.querySelectorAll(".tag").forEach(tag => {
+      tag.addEventListener("click", () => renderDictionary(tag.dataset.filter));
+    });
+
+    document.getElementById("resetProgressBtn").onclick = () => {
+      if (!confirm("Сапраўды скінуць увесь прагрэс?")) return;
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    };
+
+    // =========================
+    // INIT
+    // =========================
+
+    function init() {
+      loadState();
+      renderHUD();
+      renderHome();
+      saveState();
+    }
+
+    init();
+  </script>
 </body>
 </html>
