@@ -335,72 +335,86 @@ const SAVE_KEY = "mova_vandrounik_full_v2";
     }
 
     function applyUIStrings(){
-      document.getElementById("uiTitle").textContent = t("title");
-      document.getElementById("uiSubtitle").textContent = t("subtitle");
-      document.getElementById("uiXp").textContent = t("xp");
-      document.getElementById("uiLoc").textContent = t("loc");
-      document.getElementById("uiLearned").textContent = t("learned");
       const levelBandLabel = state.uiLang === "be" ? "Старт" : "Старт";
-      document.getElementById("uiLevelBand").textContent = levelBandLabel;
-      document.getElementById("uiSettings").textContent = t("settings");
+      const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if(el) el.textContent = value;
+      };
 
-      document.getElementById("uiHomeHeader").textContent = t("homeHeader");
-      document.getElementById("uiHomeText").textContent = t("homeText");
-      document.getElementById("uiStop1").textContent = t("stop1");
-      document.getElementById("uiStop2").textContent = t("stop2");
-      document.getElementById("uiStop3").textContent = t("stop3");
-      document.getElementById("uiStop4").textContent = t("stop4");
-      document.getElementById("uiCurLevel").textContent = t("curLevel");
-      document.getElementById("uiDoneLevels").textContent = t("doneLevels");
-      document.getElementById("uiRank").textContent = t("rank");
-      document.getElementById("uiStartLevel").textContent = state.uiLang === "be" ? "Стартавы ўзровень" : "Стартовый уровень";
-      document.getElementById("uiStreak").textContent = t("streak");
-      document.getElementById("continueBtn").textContent = t("continue");
-      document.getElementById("goLevelsBtn").textContent = t("allLevels");
+      setText("uiTitle", t("title"));
+      setText("uiSubtitle", t("subtitle"));
+      setText("uiXp", t("xp"));
+      setText("uiLoc", t("loc"));
+      setText("uiLearned", t("learned"));
+      setText("uiLevelBand", levelBandLabel);
+      setText("uiSettings", t("settings"));
 
-      document.getElementById("uiWordDay").textContent = t("wordDay");
-      document.getElementById("newDailyWordBtn").textContent = t("wordDayBtn");
-      document.getElementById("uiWordDayNote").textContent = t("wordDayNote");
-      document.getElementById("uiUnlockedNow").textContent = t("unlockedNow");
+      setText("uiHomeHeader", t("homeHeader"));
+      setText("uiHomeText", t("homeText"));
+      setText("uiStop1", t("stop1"));
+      setText("uiStop2", t("stop2"));
+      setText("uiStop3", t("stop3"));
+      setText("uiStop4", t("stop4"));
+      setText("uiCurLevel", t("curLevel"));
+      setText("uiDoneLevels", t("doneLevels"));
+      setText("uiRank", t("rank"));
+      setText("uiStartLevel", state.uiLang === "be" ? "Стартaвы ўзровень" : "Стартовый уровень");
+      setText("uiStreak", t("streak"));
+      setText("continueBtn", t("continue"));
+      setText("goLevelsBtn", t("allLevels"));
 
-      document.getElementById("uiLevelsHeader").textContent = t("levelsHeader");
-      document.getElementById("uiLevelsText").textContent = t("levelsText");
+      setText("uiWordDay", t("wordDay"));
+      setText("newDailyWordBtn", t("wordDayBtn"));
+      setText("uiWordDayNote", t("wordDayNote"));
+      setText("uiUnlockedNow", t("unlockedNow"));
 
-      document.getElementById("uiLessonProgress").textContent = t("lessonProgress");
+      setText("uiLevelsHeader", t("levelsHeader"));
+      setText("uiLevelsText", t("levelsText"));
+      setText("uiLessonProgress", t("lessonProgress"));
 
-      document.getElementById("uiDictHeader").textContent = t("dictHeader");
-      document.getElementById("uiDictText").textContent = t("dictText");
-      document.getElementById("filterAll").textContent = t("filterAll");
-      document.getElementById("filterLearned").textContent = t("filterLearned");
-      document.getElementById("filterGreetings").textContent = t("filterGreetings");
-      document.getElementById("filterCity").textContent = t("filterCity");
-      document.getElementById("filterTravel").textContent = t("filterTravel");
+      setText("uiDictHeader", t("dictHeader"));
+      setText("uiDictText", t("dictText"));
+      setText("uiFilterAll", t("filterAll"));
+      setText("uiFilterLearned", t("filterLearned"));
+      setText("uiFilterGreetings", t("filterGreetings"));
+      setText("uiFilterCity", t("filterCity"));
+      setText("uiFilterTravel", t("filterTravel"));
 
-      document.getElementById("uiProgHeader").textContent = t("progHeader");
-      document.getElementById("uiTotalXp").textContent = t("totalXp");
-      document.getElementById("uiRank2").textContent = t("rank");
-      document.getElementById("uiStartLevel2").textContent = state.uiLang === "be" ? "Стартавы ўзровень" : "Стартовый уровень";
-      document.getElementById("uiDoneLevels2").textContent = t("doneLevels2");
-      document.getElementById("uiWordsOpened").textContent = t("wordsOpened");
-      document.getElementById("resetProgressBtn").textContent = t("reset");
+      setText("uiProgHeader", t("progHeader"));
+      setText("uiTotalXp", t("totalXp"));
+      setText("uiRank2", t("rank"));
+      setText("uiStartLevel2", state.uiLang === "be" ? "Стартaвы ўзровень" : "Стартовый уровень");
+      setText("uiDoneLevels2", t("doneLevels2"));
+      setText("uiWordsOpened", t("wordsOpened"));
+      setText("resetProgressBtn", t("reset"));
 
-      document.getElementById("uiAboutHeader").textContent = t("aboutHeader");
-      document.getElementById("uiAboutText").textContent = t("aboutText");
+      setText("uiAboutHeader", t("aboutHeader"));
+      setText("uiAboutText", t("aboutText"));
 
-      document.getElementById("navHome").textContent = t("navHome");
-      document.getElementById("navLevels").textContent = t("navLevels");
-      document.getElementById("navDict").textContent = t("navDict");
-      document.getElementById("navProg").textContent = t("navProg");
+      setText("uiNavHome", t("navHome"));
+      setText("uiNavLevels", t("navLevels"));
+      setText("uiNavDict", t("navDict"));
+      setText("uiNavProgress", t("navProg"));
 
-      document.getElementById("uiFirstRunTitle").textContent = t("firstRunTitle");
-      document.getElementById("uiFirstRunText").textContent = t("firstRunText");
-
-      document.getElementById("uiSettingsTitle").textContent = t("settingsTitle");
-      document.getElementById("uiLangLabel").textContent = t("langLabel");
-      document.getElementById("uiVoiceLabel").textContent = t("voiceLabel");
-      document.getElementById("uiCloseSettings").textContent = t("close");
-      document.getElementById("uiSaveSettings").textContent = t("save");
-      document.getElementById("uiVoiceNote").textContent = t("voiceNote");
+      setText("uiWelcome", t("firstRunTitle"));
+      setText("uiChooseLang", t("firstRunText"));
+      setText("firstRunContinue", t("continue"));
+      setText("uiSettingsTitle", t("settingsTitle"));
+      setText("uiLanguage", t("langLabel"));
+      setText("uiVoice", t("voiceLabel"));
+      setText("closeSettingsBtn", t("close"));
+      setText("saveSettingsBtn", t("save"));
+      setText("dailySpeakBtn", t("listen"));
+      setText("uiVoiceNote", t("voiceNote"));
+      setText("placementModalTitle", t("placementTitle"));
+      setText(
+        "placementModalText",
+        state.uiLang === "be"
+          ? "Адкажыце на 4 кароткія пытанні, і гульня прапануе стартавую кропку."
+          : "Ответьте на 4 коротких вопроса, и игра предложит стартовую точку."
+      );
+      setText("placementCloseBtn", t("close"));
+      setText("placementNextBtn", t("next"));
     }
 
     function renderHUD(){
@@ -789,7 +803,7 @@ const SAVE_KEY = "mova_vandrounik_full_v2";
 
     function openSettings(){
       document.getElementById("settingsOverlay").classList.remove("hidden");
-      document.getElementById("uiLangSelect").value = state.uiLang || "ru";
+      document.getElementById("langSelect").value = state.uiLang || "ru";
       fillVoiceSelect();
     }
 
@@ -798,7 +812,7 @@ const SAVE_KEY = "mova_vandrounik_full_v2";
     }
 
     function saveSettings(){
-      state.uiLang = document.getElementById("uiLangSelect").value;
+      state.uiLang = document.getElementById("langSelect").value;
       state.voiceURI = document.getElementById("voiceSelect").value || null;
       applyUIStrings();
       renderHUD();
