@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мова: Вандроўнік</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="uiTitle">Мова: Вандроўнік</h1>
+        <small id="uiSubtitle">Приключение по Беларуси через живую белорусскую</small>
+      </div>
+      <div class="hud">
+        <div class="pill"><span id="uiXp">XP</span>: <b id="hudXp">0</b></div>
+        <div class="pill"><span id="uiLoc">Локация</span>: <b id="hudLocation">1</b></div>
+        <div class="pill"><span id="uiLearned">Выучено</span>: <b id="hudLearned">0</b></div>
+        <button class="btn btn-ghost" id="openSettingsBtn">⚙ <span id="uiSettings">Настройки</span></button>
+      </div>
+    </header>
+
+    <section class="screen active" id="screen-home">
+      <div class="hero">
+        <div class="card hero-map" id="mainCard">
+          <h2 id="uiHomeHeader">Ваш путь в языке</h2>
+          <p class="muted" id="uiHomeText"></p>
+
+          <div class="route"></div>
+
+          <div class="stop" id="mapStop1" style="left:12%; top:50%;">
+            <div class="dot"></div>
+            <div class="label" id="uiStop1"></div>
+          </div>
+
+          <div class="stop" id="mapStop2" style="left:39%; top:43%;">
+            <div class="dot"></div>
+            <div class="label" id="uiStop2"></div>
+          </div>
+
+          <div class="stop" id="mapStop3" style="left:67%; top:56%;">
+            <div class="dot"></div>
+            <div class="label" id="uiStop3"></div>
+          </div>
+
+          <div class="stop locked" id="mapStop4" style="left:88%; top:47%;">
+            <div class="dot"></div>
+            <div class="label" id="uiStop4"></div>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><b id="homeCurrentLevel">1</b><span id="uiCurLevel"></span></div>
+            <div class="stat"><b id="homeCompletedLevels">0</b><span id="uiDoneLevels"></span></div>
+            <div class="stat"><b id="homeRank">Новичок</b><span id="uiRank"></span></div>
+            <div class="stat"><b id="homeStreak">1</b><span id="uiStreak"></span></div>
+          </div>
+
+          <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="continueBtn"></button>
+            <button class="btn btn-secondary" id="goLevelsBtn"></button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card word-day">
+            <h3 id="uiWordDay"></h3>
+            <div class="word-big" id="dailyWordBy">—</div>
+            <div class="word-sub" id="dailyWordRu">—</div>
+            <p class="muted" id="dailyWordExample">—</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-secondary" id="dailySpeakBtn">🔊</button>
+              <button class="btn btn-primary" id="newDailyWordBtn"></button>
+            </div>
+            <p class="tiny" id="uiWordDayNote" style="margin-top:10px;"></p>
+          </div>
+
+          <div class="card">
+            <h3 id="uiUnlockedNow"></h3>
+            <div id="homeUnlockedWords" class="muted">—</div>
+          </div>
+
+          <div class="card" id="placementCard">
+            <h3 id="uiPlacementTitle"></h3>
+            <p class="muted" id="uiPlacementText"></p>
+            <div class="badge" id="placementBadge">—</div>
+            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="startPlacementBtn"></button>
+              <button class="btn btn-secondary" id="continuePlacementBtn"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-levels">
+      <div class="card" id="levelsCard">
+        <h2 id="uiLevelsHeader"></h2>
+        <p class="muted" id="uiLevelsText"></p>
+        <div class="lesson-list" id="levelsList"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-play">
+      <div class="card scene-card" id="playCard">
+        <div class="scene-header">
+          <div>
+            <div class="scene-breadcrumbs" id="playBreadcrumbs">—</div>
+            <h2 id="playTitle">—</h2>
+            <div class="muted" id="playSubtitle">—</div>
+          </div>
+          <div style="min-width:220px; flex:0 0 220px;">
+            <div class="tiny" id="uiLessonProgress"></div>
+            <div class="progress-bar"><div class="progress-fill" id="lessonProgress"></div></div>
+            <div class="tiny" id="progressText" style="margin-top:8px; text-align:right;">—</div>
+          </div>
+        </div>
+        <div id="playContent"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-dictionary">
+      <div class="card">
+        <h2 id="uiDictHeader"></h2>
+        <p class="muted" id="uiDictText"></p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+          <button class="tag active" data-filter="all" id="uiFilterAll"></button>
+          <button class="tag" data-filter="learned" id="uiFilterLearned"></button>
+          <button class="tag" data-filter="topic_greetings" id="uiFilterGreetings"></button>
+          <button class="tag" data-filter="topic_city" id="uiFilterCity"></button>
+          <button class="tag" data-filter="topic_travel" id="uiFilterTravel"></button>
+        </div>
+        <div class="dict-grid" id="dictionaryContent"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-progress">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2 id="uiProgHeader"></h2>
+          <div class="stats">
+            <div class="stat"><b id="progressXp">0</b><span id="uiTotalXp"></span></div>
+            <div class="stat"><b id="progressLevels">0</b><span id="uiDoneLevels2"></span></div>
+            <div class="stat"><b id="progressWords">0</b><span id="uiWordsOpened"></span></div>
+            <div class="stat"><b id="progressRank">Новичок</b><span id="uiRank2"></span></div>
+          </div>
+          <button class="btn btn-secondary" id="resetProgressBtn" style="margin-top:16px;"></button>
+        </div>
+
+        <div class="card">
+          <h2 id="uiAboutHeader"></h2>
+          <p class="muted" id="uiAboutText"></p>
+          <ul class="muted" style="line-height:1.7;">
+            <li id="uiAbout1"></li>
+            <li id="uiAbout2"></li>
+            <li id="uiAbout3"></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-screen="home" id="uiNavHome"></button>
+      <button class="nav-btn" data-screen="levels" id="uiNavLevels"></button>
+      <button class="nav-btn" data-screen="dictionary" id="uiNavDict"></button>
+      <button class="nav-btn" data-screen="progress" id="uiNavProgress"></button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="settingsOverlay">
+    <div class="modal">
+      <h2 id="uiSettingsTitle"></h2>
+      <label class="field">
+        <span id="uiLanguage"></span>
+        <select id="langSelect">
+          <option value="ru">Русский</option>
+          <option value="be">Беларуская</option>
+        </select>
+      </label>
+      <label class="field">
+        <span id="uiVoice"></span>
+        <select id="voiceSelect"></select>
+      </label>
+      <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="saveSettingsBtn"></button>
+        <button class="btn btn-secondary" id="closeSettingsBtn"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="firstRunOverlay">
+    <div class="modal">
+      <h2 id="uiWelcome"></h2>
+      <p class="muted" id="uiChooseLang"></p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin:18px 0;">
+        <button class="btn btn-secondary" id="pickRu">Русский</button>
+        <button class="btn btn-secondary" id="pickBe">Беларуская</button>
+      </div>
+      <button class="btn btn-primary" id="firstRunContinue"></button>
+    </div>
+  </div>
+
+
+  <div class="overlay hidden" id="placementOverlay">
+    <div class="modal">
+      <h2 id="placementModalTitle">Стартовый тест уровня</h2>
+      <p class="muted" id="placementModalText">Ответьте на 4 коротких вопроса, и игра предложит стартовую точку.</p>
+      <div id="placementQuestionWrap">
+        <div class="exercise-title" id="placementQuestion">—</div>
+        <div class="muted" id="placementHelp">—</div>
+        <div class="input-area" style="margin-top:12px;">
+          <input type="text" id="placementInput" autocomplete="off" placeholder="Ваш ответ" />
+        </div>
+        <div class="feedback" id="placementFeedback"></div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
+        <button class="btn btn-secondary" id="placementCloseBtn">Закрыть</button>
+        <button class="btn btn-primary" id="placementNextBtn">Дальше</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
